@@ -40,7 +40,7 @@
     >
       <Icon name="arrow-right" size={18} />
     </button>
-    <h1 class="text-lg font-bold">تنظیمات</h1>
+    <h1 class="page-title">تنظیمات</h1>
   </header>
 
   <section class="card-surface p-4 space-y-3">

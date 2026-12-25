@@ -87,7 +87,7 @@
 {#if isProto}
   <HeroCardPicker />
 {:else}
-  <main class="max-w-xl mx-auto px-4 min-h-dvh {showBottomNav ? 'safe-bottom-pad' : 'pb-10'}" style="padding-top: var(--safe-top);">
+  <main class="max-w-xl mx-auto px-4 min-h-dvh {showBottomNav ? 'safe-bottom-pad' : 'pb-10'}" style="padding-top: max(var(--safe-top), env(safe-area-inset-top, 0px));">
     {#if store.authState === 'loading'}
       <div class="pt-20 flex flex-col items-center justify-center gap-4 text-center anim-enter">
         <BrandMark size={64} class="fox-glow rounded-[20px]" />

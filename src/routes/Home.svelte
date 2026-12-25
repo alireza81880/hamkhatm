@@ -61,11 +61,7 @@
   </header>
 
   <!-- Foxhole-inspired Editorial Hero -->
-  <section class="card-surface p-6 relative overflow-hidden">
-    <div
-      class="absolute -top-16 -left-16 w-40 h-40 rounded-full opacity-12 pointer-events-none"
-      style="background: var(--fox); filter: blur(36px);"
-    ></div>
+  <section class="card-surface p-5 sm:p-6">
     <span class="pill pill-fox mb-3">سلام {store.user?.first_name ?? 'دوست گرامی'}</span>
     <h2 class="text-xl font-extrabold leading-snug m-0">
       ختم‌های جمعی را منظم بسازید و لحظه‌ای تکمیل کنید.
@@ -87,16 +83,16 @@
 
   <!-- Public aggregate stats -->
   {#if stats}
-    <section class="grid grid-cols-3 gap-2.5">
-      <div class="card-surface p-3.5 text-center">
+    <section class="stats-row grid grid-cols-3">
+      <div class="stat-cell text-center">
         <div class="text-2xl font-extrabold tabular-nums" style="color: var(--ok);">{formatFaNumber(stats.completed)}</div>
         <div class="text-[11px] font-medium mt-0.5" style="color: var(--mut);">تکمیل‌شده</div>
       </div>
-      <div class="card-surface p-3.5 text-center">
+      <div class="stat-cell text-center">
         <div class="text-2xl font-extrabold tabular-nums" style="color: var(--fox);">{formatFaNumber(stats.active)}</div>
         <div class="text-[11px] font-medium mt-0.5" style="color: var(--mut);">در جریان</div>
       </div>
-      <div class="card-surface p-3.5 text-center">
+      <div class="stat-cell text-center">
         <div class="text-2xl font-extrabold tabular-nums" style="color: var(--txt);">{formatFaNumber(stats.contributions)}</div>
         <div class="text-[11px] font-medium mt-0.5" style="color: var(--mut);">سهم تاییدشده</div>
       </div>
@@ -115,34 +111,36 @@
           <h3 class="text-sm font-extrabold">سهم‌های در انتظار تایید شما</h3>
           <button
             type="button"
-            class="text-xs font-semibold bg-transparent border-0 cursor-pointer"
+            class="hover-action text-xs font-semibold bg-transparent border-0 cursor-pointer"
             style="color: var(--fox);"
             onclick={() => store.goTab('me')}
           >
             همه
           </button>
         </div>
-        {#each activeClaims.slice(0, 3) as claim, i (claim.id)}
-          <button
-            type="button"
-            class="card-surface card-interactive anim-stagger w-full p-3.5 flex items-center justify-between gap-3 text-right cursor-pointer"
-            style="--i: {i};"
-            onclick={() => store.navigate({ name: 'khatm', id: claim.khatm_id })}
-          >
-            <div class="min-w-0">
-              <div class="font-bold text-sm truncate">{claim.khatm_title ?? 'ختم'}</div>
-              <div class="text-xs mt-1 flex items-center gap-2" style="color: var(--mut);">
-                <span class="pill pill-fox">
-                  {claim.part_label ?? `${formatFaNumber(claim.pledged)} ${claim.khatm_unit ?? ''}`}
-                </span>
-                {#if claim.khatm_deadline}
-                  <span>{formatDeadline(claim.khatm_deadline)}</span>
-                {/if}
+        <div class="list-group">
+          {#each activeClaims.slice(0, 3) as claim, i (claim.id)}
+            <button
+              type="button"
+              class="list-row card-interactive anim-stagger w-full p-3.5 flex items-center justify-between gap-3 text-right"
+              style="--i: {i};"
+              onclick={() => store.navigate({ name: 'khatm', id: claim.khatm_id })}
+            >
+              <div class="min-w-0">
+                <div class="font-bold text-sm truncate">{claim.khatm_title ?? 'ختم'}</div>
+                <div class="text-xs mt-1 flex items-center gap-2" style="color: var(--mut);">
+                  <span class="pill pill-fox">
+                    {claim.part_label ?? `${formatFaNumber(claim.pledged)} ${claim.khatm_unit ?? ''}`}
+                  </span>
+                  {#if claim.khatm_deadline}
+                    <span>{formatDeadline(claim.khatm_deadline)}</span>
+                  {/if}
+                </div>
               </div>
-            </div>
-            <Icon name="arrow-left" size={18} />
-          </button>
-        {/each}
+              <Icon name="arrow-left" size={18} />
+            </button>
+          {/each}
+        </div>
       </section>
     {/if}
 
@@ -164,31 +162,33 @@
           </button>
         </div>
       {:else}
-        {#each myKhatms.slice(0, 5) as k, i (k.id)}
-          <button
-            type="button"
-            class="card-surface card-interactive anim-stagger w-full p-3.5 flex items-center gap-3 text-right cursor-pointer"
-            style="--i: {i};"
-            onclick={() => store.navigate({ name: 'khatm', id: k.id })}
-          >
-            <MiniRing progress={k.progress} status={k.status} />
-            <div class="min-w-0 flex-1">
-              <div class="font-bold text-sm truncate">{k.title}</div>
-              <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                <span class="pill {k.status === 'completed' ? 'pill-ok' : k.status === 'open' ? 'pill-fox' : 'pill-mut'}">
-                  {k.status === 'completed' ? 'تکمیل‌شده' : k.status === 'open' ? 'فعال' : 'بسته'}
-                </span>
-                {#if k.is_public}
-                  <span class="pill pill-mut">
-                    <Icon name="globe" size={11} />
-                    اکسپلور
+        <div class="list-group">
+          {#each myKhatms.slice(0, 5) as k, i (k.id)}
+            <button
+              type="button"
+              class="list-row card-interactive anim-stagger w-full p-3.5 flex items-center gap-3 text-right"
+              style="--i: {i};"
+              onclick={() => store.navigate({ name: 'khatm', id: k.id })}
+            >
+              <MiniRing progress={k.progress} status={k.status} />
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-sm truncate">{k.title}</div>
+                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                  <span class="pill {k.status === 'completed' ? 'pill-ok' : k.status === 'open' ? 'pill-fox' : 'pill-mut'}">
+                    {k.status === 'completed' ? 'تکمیل‌شده' : k.status === 'open' ? 'فعال' : 'بسته'}
                   </span>
-                {/if}
+                  {#if k.is_public}
+                    <span class="pill pill-mut">
+                      <Icon name="globe" size={11} />
+                      اکسپلور
+                    </span>
+                  {/if}
+                </div>
               </div>
-            </div>
-            <Icon name="arrow-left" size={18} />
-          </button>
-        {/each}
+              <Icon name="arrow-left" size={18} />
+            </button>
+          {/each}
+        </div>
       {/if}
     </section>
   {/if}

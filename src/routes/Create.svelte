@@ -84,7 +84,7 @@
       <Icon name="arrow-right" size={18} />
     </button>
     <div>
-      <h1 class="text-lg font-extrabold">ساخت ختم جدید</h1>
+      <h1 class="page-title">ساخت ختم جدید</h1>
       <p class="text-xs" style="color: var(--mut);">{tpl?.title ?? 'قالب انتخاب‌شده'}</p>
     </div>
   </header>
@@ -162,7 +162,8 @@
       <!-- Explore Visibility Toggle -->
       <button
         type="button"
-        class="w-full rounded-xl p-3.5 border flex items-center justify-between gap-3 text-right cursor-pointer transition-colors"
+        aria-pressed={isPublic}
+        class="visibility-toggle w-full rounded-xl p-3.5 border flex items-center justify-between gap-3 text-right cursor-pointer transition-colors"
         style="
           background: {isPublic ? 'var(--fox-soft)' : 'var(--bg)'};
           border-color: {isPublic ? 'var(--fox)' : 'var(--line)'};

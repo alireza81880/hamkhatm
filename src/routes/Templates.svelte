@@ -34,7 +34,7 @@
 
 <div class="space-y-4">
   <header class="pt-2">
-    <h1 class="text-xl font-bold">انتخاب قالب ختم</h1>
+    <h1 class="page-title">انتخاب قالب ختم</h1>
     <p class="text-xs mt-1" style="color: var(--mut);">یکی از قالب‌های آماده را انتخاب کنید تا هدف جمعی را بسازید.</p>
   </header>
 
@@ -45,11 +45,11 @@
       <div class="skeleton h-24 w-full"></div>
     </div>
   {:else}
-    <div class="space-y-3">
+    <div class="list-group">
       {#each items as tpl, i (tpl.id)}
         <button
           type="button"
-          class="card-surface card-interactive anim-stagger w-full p-4 text-right cursor-pointer flex items-start gap-3"
+          class="list-row card-interactive anim-stagger w-full p-4 text-right items-start"
           style="--i: {i};"
           onclick={() => store.navigate({ name: 'create', templateId: tpl.id })}
         >

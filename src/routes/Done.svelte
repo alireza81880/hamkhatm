@@ -15,7 +15,7 @@
 
   let { id, title, shareUrl, participants, doneCount, unit }: Props = $props();
 
-  const colors = ['#FF8A3D', '#3DDC97', '#FFB25E', '#FFC53D', '#E8EEF5'];
+  const colors = ['var(--brand)', '#66B88A', 'var(--ok)', '#A5D7B5', '#C9E6D0'];
   const confetti = Array.from({ length: 18 }, (_, i) => ({
     left: `${(i * 5.6 + 2) % 96}%`,
     delay: `${(i % 6) * 0.12}s`,

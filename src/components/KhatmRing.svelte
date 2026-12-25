@@ -60,8 +60,8 @@
   <svg viewBox="0 0 260 260" class="w-full h-full">
     <defs>
       <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color={completed ? '#3DDC97' : '#FF8A3D'} />
-        <stop offset="100%" stop-color={completed ? '#2EB87D' : '#FF5E3A'} />
+        <stop offset="0%" stop-color={completed ? 'var(--ok)' : 'var(--brand)'} />
+        <stop offset="100%" stop-color={completed ? 'var(--ok)' : 'var(--brand-hover)'} />
       </linearGradient>
     </defs>
 

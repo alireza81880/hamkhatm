@@ -29,13 +29,14 @@
 
 <div class="space-y-4">
   <header class="pt-2">
-    <h1 class="text-xl font-bold">داشبورد من</h1>
+    <h1 class="page-title">داشبورد من</h1>
   </header>
 
   <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl" style="background: var(--bg2); border: 1px solid var(--line);">
     <button
       type="button"
-      class="py-2 rounded-xl text-xs font-bold border-0 cursor-pointer transition-colors"
+      aria-pressed={tab === 'active'}
+      class="segment-button min-h-11 py-2 rounded-xl text-xs font-bold border-0 cursor-pointer transition-colors"
       style="background: {tab === 'active' ? 'var(--card)' : 'transparent'}; color: {tab === 'active' ? 'var(--fox)' : 'var(--mut)'};"
       onclick={() => (tab = 'active')}
     >
@@ -43,7 +44,8 @@
     </button>
     <button
       type="button"
-      class="py-2 rounded-xl text-xs font-bold border-0 cursor-pointer transition-colors"
+      aria-pressed={tab === 'owned'}
+      class="segment-button min-h-11 py-2 rounded-xl text-xs font-bold border-0 cursor-pointer transition-colors"
       style="background: {tab === 'owned' ? 'var(--card)' : 'transparent'}; color: {tab === 'owned' ? 'var(--fox)' : 'var(--mut)'};"
       onclick={() => (tab = 'owned')}
     >
@@ -51,7 +53,8 @@
     </button>
     <button
       type="button"
-      class="py-2 rounded-xl text-xs font-bold border-0 cursor-pointer transition-colors"
+      aria-pressed={tab === 'history'}
+      class="segment-button min-h-11 py-2 rounded-xl text-xs font-bold border-0 cursor-pointer transition-colors"
       style="background: {tab === 'history' ? 'var(--card)' : 'transparent'}; color: {tab === 'history' ? 'var(--fox)' : 'var(--mut)'};"
       onclick={() => (tab = 'history')}
     >
@@ -72,11 +75,11 @@
         <button type="button" class="ember-btn mt-2" onclick={() => store.goTab('templates')}>ساخت ختم جدید</button>
       </div>
     {:else}
-      <div class="space-y-2.5">
+      <div class="list-group">
         {#each activeClaims as c (c.id)}
           <button
             type="button"
-            class="card-surface w-full p-4 flex items-center justify-between text-right cursor-pointer"
+            class="list-row w-full p-4 justify-between text-right"
             onclick={() => store.navigate({ name: 'khatm', id: c.khatm_id })}
           >
             <div class="min-w-0">
@@ -98,11 +101,11 @@
         <button type="button" class="ember-btn mt-2" onclick={() => store.goTab('templates')}>انتخاب قالب</button>
       </div>
     {:else}
-      <div class="space-y-2.5">
+      <div class="list-group">
         {#each khatms as k (k.id)}
           <button
             type="button"
-            class="card-surface w-full p-3.5 flex items-center gap-3 text-right cursor-pointer"
+            class="list-row w-full p-3.5 text-right"
             onclick={() => store.navigate({ name: 'khatm', id: k.id })}
           >
             <MiniRing progress={k.progress} status={k.status} />
@@ -126,11 +129,11 @@
         تاریخچهٔ شما فعلاً خالی است.
       </div>
     {:else}
-      <div class="space-y-2.5">
+      <div class="list-group">
         {#each historyClaims as c (c.id)}
           <button
             type="button"
-            class="card-surface w-full p-3.5 flex items-center justify-between text-right cursor-pointer"
+            class="list-row w-full p-3.5 justify-between text-right"
             onclick={() => store.navigate({ name: 'khatm', id: c.khatm_id })}
           >
             <div class="min-w-0">

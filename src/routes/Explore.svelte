@@ -48,7 +48,7 @@
 <div class="space-y-4 anim-enter">
   <header class="pt-3 flex items-start justify-between gap-2">
     <div>
-      <h1 class="text-2xl font-extrabold tracking-tight">اکسپلور ختم‌ها</h1>
+      <h1 class="page-title">اکسپلور ختم‌ها</h1>
       <p class="text-xs mt-0.5" style="color: var(--mut);">ختم‌های عمومی که منتظر همراهی و تکمیل هستند</p>
     </div>
     <button
@@ -86,7 +86,8 @@
     {#each filters as f}
       <button
         type="button"
-        class="pill cursor-pointer border-0 px-3.5 py-1.5 text-xs font-semibold transition-colors"
+        aria-pressed={filterType === f.value}
+        class="filter-chip pill cursor-pointer border-0 px-3.5 py-1.5 text-xs font-semibold transition-colors"
         style="
           background: {filterType === f.value ? 'var(--fox)' : 'var(--card)'};
           color: {filterType === f.value ? 'var(--fox-ink)' : 'var(--mut)'};
@@ -118,11 +119,11 @@
       </button>
     </div>
   {:else}
-    <div class="space-y-3">
+    <div class="list-group">
       {#each items as k, i (k.id)}
         <button
           type="button"
-          class="card-surface card-interactive anim-stagger w-full p-4 text-right cursor-pointer space-y-3"
+          class="list-row card-interactive anim-stagger w-full p-4 text-right cursor-pointer flex-col items-stretch gap-3"
           style="--i: {i};"
           onclick={() => store.navigate({ name: 'khatm', id: k.id })}
         >

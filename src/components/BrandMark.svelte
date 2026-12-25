@@ -17,13 +17,13 @@
 >
   <defs>
     <linearGradient id="hnBg" x1="4" y1="2" x2="44" y2="46" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FF8F45" />
-      <stop offset="55%" stop-color="#E85D04" />
-      <stop offset="100%" stop-color="#C84600" />
+      <stop offset="0%" stop-color="var(--fox2)" />
+      <stop offset="55%" stop-color="var(--brand)" />
+      <stop offset="100%" stop-color="var(--brand-hover)" />
     </linearGradient>
     <linearGradient id="hnArc" x1="12" y1="12" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFF8F0" />
-      <stop offset="100%" stop-color="#FFE0C2" />
+      <stop offset="0%" stop-color="#F2FFF8" />
+      <stop offset="100%" stop-color="#D3F9E6" />
     </linearGradient>
   </defs>
 
@@ -52,7 +52,7 @@
   <!-- Center minimalist crescent + node (collective unity) -->
   <path
     d="M24 17.5L26.2 21.8L30.5 24L26.2 26.2L24 30.5L21.8 26.2L17.5 24L21.8 21.8L24 17.5Z"
-    fill="#FFF8F0"
+    fill="#F2FFF8"
   />
-  <circle cx="24" cy="24" r="2.2" fill="#E85D04" />
+  <circle cx="24" cy="24" r="2.2" fill="var(--brand)" />
 </svg>
