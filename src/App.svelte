@@ -15,7 +15,7 @@
   import Done from './routes/Done.svelte';
   import Settings from './routes/Settings.svelte';
   import HeroCardPicker from './prototypes/HeroCardPicker.svelte';
-  import Icon from './components/Icon.svelte';
+  import BrandMark from './components/BrandMark.svelte';
 
   const isProto = $state(
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('proto') === '1'
@@ -90,10 +90,8 @@
   <main class="max-w-xl mx-auto px-4 min-h-dvh {showBottomNav ? 'safe-bottom-pad' : 'pb-10'}" style="padding-top: var(--safe-top);">
     {#if store.authState === 'loading'}
       <div class="pt-20 flex flex-col items-center justify-center gap-4 text-center anim-enter">
-        <div class="w-16 h-16 rounded-2xl flex items-center justify-center fox-glow" style="background: var(--ember); color: var(--fox-ink);">
-          <Icon name="sparkles" size={28} />
-        </div>
-        <div class="text-sm font-bold">در حال آماده‌سازی هم‌ختم...</div>
+        <BrandMark size={64} class="fox-glow rounded-[20px]" />
+        <div class="text-sm font-bold">در حال آماده‌سازی هم‌نوا...</div>
         <div class="skeleton h-3 w-40"></div>
       </div>
     {:else}

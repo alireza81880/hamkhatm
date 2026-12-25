@@ -24,9 +24,9 @@
 
   async function shareResult() {
     const text =
-      `🎉 ختم «${title}» تکمیل شد!\n` +
+      `ختم «${title}» تکمیل شد.\n` +
       `مجموع: ${formatFaNumber(doneCount)} ${unit} با همراهی ${formatFaNumber(participants)} نفر.\n` +
-      `قبول باشد؛ خدا خیرتان دهد 🌿\n` +
+      `قبول باشد؛ خدا خیرتان دهد.\n` +
       shareUrl;
     const res = await shareTextOrUrl(title, text);
     if (res === 'copied') store.toast('متن جشن کپی شد', 'ok');

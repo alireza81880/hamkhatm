@@ -63,9 +63,9 @@
   </section>
 
   <section class="card-surface p-4 space-y-2 text-xs" style="color: var(--mut);">
-    <div class="font-bold text-sm" style="color: var(--txt);">درباره هم‌ختم</div>
+    <div class="font-bold text-sm" style="color: var(--txt);">درباره هم‌نوا</div>
     <p class="m-0 leading-relaxed">
-      هم‌ختم زیرساخت هماهنگی اهداف جمعی معنوی است؛ بدون تبلیغات، بدون ردیاب شخص ثالث و بدون هیچ‌گونه پرداخت مالی.
+      هم‌نوا بستر هماهنگی اهداف جمعی معنوی است؛ بدون تبلیغات، بدون ردیاب شخص ثالث و بدون هیچ‌گونه پرداخت مالی.
     </p>
     <p class="m-0 tabular-nums">نسخه ۱.۰.۰</p>
   </section>

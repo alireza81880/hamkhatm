@@ -43,13 +43,13 @@ export function activityLabel(kind: string, meta: Record<string, unknown> | null
     case 'claim_created':
       return label ? `${label} را برداشت` : `تعهد ${pledged} ${unit} ثبت کرد`;
     case 'claim_done':
-      return label ? `${label} را انجام داد ✓` : `${done} عدد را انجام داد ✓`;
+      return label ? `${label} را تایید کرد` : `${done} عدد را تایید کرد`;
     case 'claim_released':
       return label ? `${label} را رها کرد` : 'سهم خود را رها کرد';
     case 'claim_reverted':
       return label ? `تکمیل ${label} را برگرداند` : 'انجام سهم را برگرداند';
     case 'khatm_completed':
-      return 'ختم تکمیل شد 🎉';
+      return 'ختم تکمیل شد';
     case 'khatm_closed':
       return 'ختم را بست';
     case 'khatm_updated':

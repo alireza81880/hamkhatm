@@ -45,7 +45,7 @@
 
   async function shareInvite() {
     if (!detail) return;
-    const text = `دعوت به هم‌ختم\n«${detail.title}»${detail.niyat ? `\nنیت: ${detail.niyat}` : ''}\nسهم خود را از لینک زیر بردارید:`;
+    const text = `دعوت به هم‌نوا\n«${detail.title}»${detail.niyat ? `\nنیت: ${detail.niyat}` : ''}\nسهم خود را از لینک زیر بردارید:`;
     const res = await shareTextOrUrl(detail.title, text, detail.share_url);
     if (res === 'copied') {
       hapticNotify('success');
@@ -363,7 +363,7 @@
             </div>
           </div>
           <span class="pill {myActiveClaim.state === 'done' ? 'pill-ok' : 'pill-fox'}">
-            {myActiveClaim.state === 'done' ? 'تاییدشده ✓' : 'منتظر تایید شما'}
+            {myActiveClaim.state === 'done' ? 'تاییدشده' : 'منتظر تایید شما'}
           </span>
         </div>
 
@@ -484,7 +484,10 @@
             >
               <span class="text-xs font-bold tabular-nums">{part.label}</span>
               {#if part.status === 'done'}
-                <span class="text-[10px] font-semibold mt-0.5" style="color: var(--ok);">تایید ✓</span>
+                <span class="text-[10px] font-semibold mt-0.5 inline-flex items-center gap-0.5" style="color: var(--ok);">
+                  <Icon name="check" size={11} />
+                  تایید
+                </span>
               {:else if part.status === 'claimed'}
                 <span class="text-[10px] font-semibold mt-0.5 truncate max-w-full" style="color: var(--fox);">
                   {part.claimer_id === store.user?.id ? 'تایید کن' : (part.claimer_name ?? 'رزرو')}

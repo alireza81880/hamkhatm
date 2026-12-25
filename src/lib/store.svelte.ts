@@ -56,7 +56,7 @@ class AppStore {
     this.theme = mode;
     document.documentElement.setAttribute('data-theme', mode);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', mode === 'dark' ? '#0B0D11' : '#FAF9F6');
+    if (meta) meta.setAttribute('content', mode === 'dark' ? '#0D1628' : '#EFECE4');
     try {
       localStorage.setItem(THEME_KEY, mode);
     } catch { /* ignore */ }

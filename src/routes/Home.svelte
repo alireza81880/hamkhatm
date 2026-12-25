@@ -4,6 +4,7 @@
   import { store } from '../lib/store.svelte';
   import { formatFaNumber, formatDeadline } from '../lib/format';
   import Icon from '../components/Icon.svelte';
+  import BrandMark from '../components/BrandMark.svelte';
   import MiniRing from '../components/MiniRing.svelte';
 
   let loading = $state(true);
@@ -32,17 +33,12 @@
 <div class="space-y-5 anim-enter">
   <!-- Header -->
   <header class="flex items-center justify-between pt-3">
-    <div>
-      <h1 class="text-2xl font-extrabold tracking-tight flex items-center gap-2">
-        <span
-          class="inline-flex w-8 h-8 rounded-xl items-center justify-center fox-glow"
-          style="background: var(--ember); color: var(--fox-ink);"
-        >
-          <Icon name="sparkles" size={17} />
-        </span>
-        هم‌ختم
-      </h1>
-      <p class="text-xs mt-0.5" style="color: var(--mut);">ختمِ گروهی، شفاف و بدون شلوغی</p>
+    <div class="flex items-center gap-2.5">
+      <BrandMark size={40} class="shrink-0" />
+      <div>
+        <h1 class="text-xl font-extrabold tracking-tight leading-none m-0">هم‌نوا</h1>
+        <p class="text-[11.5px] mt-1 m-0" style="color: var(--mut);">ختم و ذکر گروهی، شفاف و بدون شلوغی</p>
+      </div>
     </div>
     <div class="flex items-center gap-2">
       <button
