@@ -40,7 +40,7 @@
         canvasEl = canvas;
       })
       .catch(() => {
-        if (seq === requestSeq) errorMsg = 'ساخت کارت تصویری ممکن نشد.';
+        if (seq === requestSeq) errorMsg = 'ساخت کارت تصویری ممکن نشد. پنجره را دوباره باز کنید.';
       })
       .finally(() => {
         if (seq === requestSeq) rendering = false;
@@ -67,12 +67,12 @@
       });
       if (res === 'shared') {
         hapticNotify('success');
-        store.toast('کارت با شما به اشتراک گذاشته شد', 'ok');
+        store.toast('کارت تصویری به اشتراک گذاشته شد', 'ok');
       } else if (res === 'copied') {
         hapticNotify('success');
-        store.toast('متن کارت کپی شد؛ می‌توانید در چت بفرستید', 'ok');
+        store.toast('متن کارت کپی شد؛ در چت بفرستید', 'ok');
       } else {
-        store.toast('امکان اشتراک‌گذاری نبود؛ می‌توانید تصویر را دانلود کنید', 'err');
+        store.toast('اشتراک‌گذاری انجام نشد؛ تصویر را دانلود کنید', 'err');
       }
     } finally {
       busy = false;
@@ -83,7 +83,7 @@
     if (!canvasEl) return;
     downloadCard(canvasEl, fileName);
     hapticNotify('success');
-    store.toast('تصویر کارت آمادهٔ ذخیره شد', 'ok');
+    store.toast('تصویر کارت دانلود شد', 'ok');
   }
 </script>
 

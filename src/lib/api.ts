@@ -235,7 +235,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   if (!res.ok) {
     const err: ApiError = {
       code: String(data.code ?? 'ERROR'),
-      message: String(data.message ?? 'خطایی در ارتباط با سرور رخ داد.'),
+      message: String(data.message ?? 'ارتباط با سرور برقرار نشد. اتصال را بررسی کنید و دوباره تلاش کنید.'),
       status: res.status
     };
     throw err;

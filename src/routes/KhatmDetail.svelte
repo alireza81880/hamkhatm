@@ -5,12 +5,12 @@
     type KhatmDetail,
     type ActivityItem,
     type Part,
-    type ApiError,
     type Claim,
     type ZikrRoom
   } from '../lib/api';
   import { store } from '../lib/store.svelte';
   import { formatFaNumber, formatDeadline, formatRelativeTime, activityLabel } from '../lib/format';
+  import { errorText } from '../lib/errors';
   import { hapticImpact, hapticNotify, confirmNative, shareTextOrUrl, requestWriteAccess } from '../lib/eitaa';
   import type { ShareCardOptions } from '../lib/share-card';
   import { formatJalaliWithTime, nextFridayEvening, countdownLabel } from '../../shared/temporal';
@@ -93,7 +93,7 @@
       }
       errorMsg = '';
     } catch (err) {
-      errorMsg = (err as ApiError).message || 'ختم یافت نشد.';
+      errorMsg = errorText(err, 'این ختم پیدا نشد یا حذف شده است.');
     } finally {
       loading = false;
     }
@@ -113,7 +113,7 @@
     } else if (res === 'shared') {
       hapticNotify('success');
     } else {
-      store.toast('امکان کپی لینک نبود', 'err');
+      store.toast('کپی لینک ممکن نشد. دوباره تلاش کنید.', 'err');
     }
   }
 
@@ -142,7 +142,7 @@
     } else if (res === 'shared') {
       hapticNotify('success');
     } else {
-      store.toast('امکان کپی لینک نبود', 'err');
+      store.toast('کپی لینک ممکن نشد. دوباره تلاش کنید.', 'err');
     }
   }
 
@@ -154,7 +154,7 @@
       detail = { ...detail, is_public: next };
       store.toast(next ? 'ختم در اکسپلور عمومی نمایش داده می‌شود' : 'ختم به حالت خصوصی تغییر کرد', 'ok');
     } catch (err) {
-      store.toast((err as ApiError).message || 'خطا در تغییر وضعیت انتشار', 'err');
+      store.toast(errorText(err, 'وضعیت انتشار تغییر نکرد. دوباره تلاش کنید.'), 'err');
     }
   }
 
@@ -206,14 +206,14 @@
     try {
       await api.createClaim(detail.id, { part_id: part.id, ...meta });
       hapticNotify('success');
-      store.toast(`${part.label} برای شما ثبت شد؛ بعد از قرائت تایید کنید`, 'ok');
+      store.toast(`${part.label} برای شما ثبت شد؛ بعد از قرائت تأیید کنید`, 'ok');
       niyabatInput = '';
       niyatInput = '';
       await loadAll();
     } catch (err) {
       hapticNotify('error');
       detail = { ...detail, parts: prevParts };
-      store.toast((err as ApiError).message || 'خطا در ثبت سهم', 'err');
+      store.toast(errorText(err, 'سهم ثبت نشد. اتصال را بررسی کنید و دوباره تلاش کنید.'), 'err');
       await loadAll();
     } finally {
       busyPartId = null;
@@ -260,7 +260,7 @@
     if (!detail || !isOpen || busyAction) return;
     const val = Math.floor(Number(pledgeInput));
     if (!val || val <= 0) {
-      store.toast('عدد معتبری وارد کنید', 'err');
+      store.toast('تعدادی بزرگ‌تر از صفر وارد کنید.', 'err');
       return;
     }
 
@@ -299,14 +299,14 @@
       }
       store.toast(
         confirmNow
-          ? `${formatFaNumber(val)} ${detail.unit} ثبت و تایید شد؛ قبول باشد`
+          ? `${formatFaNumber(val)} ${detail.unit} ثبت و تأیید شد؛ قبول باشد`
           : `تعهد ${formatFaNumber(val)} ${detail.unit} ثبت شد`,
         'ok'
       );
       await loadAll();
     } catch (err) {
       hapticNotify('error');
-      store.toast((err as ApiError).message || 'خطا در ثبت سهم', 'err');
+      store.toast(errorText(err, 'سهم ثبت نشد. اتصال را بررسی کنید و دوباره تلاش کنید.'), 'err');
     } finally {
       busyAction = false;
     }
@@ -355,7 +355,7 @@
         return;
       }
 
-      store.toast('انجام سهم تایید شد؛ قبول باشد', 'ok');
+      store.toast('انجام سهم تأیید شد؛ قبول باشد', 'ok');
       await loadAll();
 
       if (nextName && !giftOptions) {
@@ -363,7 +363,7 @@
       }
     } catch (err) {
       hapticNotify('error');
-      store.toast((err as ApiError).message || 'خطا در تایید انجام', 'err');
+      store.toast(errorText(err, 'انجام سهم ثبت نشد. اتصال را بررسی کنید و دوباره تلاش کنید.'), 'err');
     } finally {
       busyAction = false;
     }
@@ -378,7 +378,7 @@
       store.toast('سهم آزاد شد', 'info');
       await loadAll();
     } catch (err) {
-      store.toast((err as ApiError).message || 'خطا در رهاسازی سهم', 'err');
+      store.toast(errorText(err, 'سهم آزاد نشد. دوباره تلاش کنید.'), 'err');
     } finally {
       busyAction = false;
     }
@@ -389,10 +389,10 @@
     busyAction = true;
     try {
       await api.patchClaim(claimId, { state: 'active' });
-      store.toast('وضعیت سهم به فعال برگشت', 'info');
+      store.toast('سهم دوباره در انتظار تأیید است', 'info');
       await loadAll();
     } catch (err) {
-      store.toast((err as ApiError).message || 'خطا در تغییر وضعیت', 'err');
+      store.toast(errorText(err, 'وضعیت سهم تغییر نکرد. دوباره تلاش کنید.'), 'err');
     } finally {
       busyAction = false;
     }
@@ -408,36 +408,36 @@
       await api.setReminder(detail.id, next);
       detail = { ...detail, reminder_enabled: next };
       store.toast(next ? 'یادآوری این ختم فعال شد' : 'یادآوری غیرفعال شد', 'ok');
-    } catch {
-      store.toast('خطا در تغییر تنظیم یادآوری', 'err');
+    } catch (err) {
+      store.toast(errorText(err, 'تنظیم یادآوری تغییر نکرد. دوباره تلاش کنید.'), 'err');
     }
   }
 
   async function closeKhatm() {
     if (!detail) return;
-    const ok = await confirmNative('آیا از بستن این ختم مطمئن هستید؟');
+    const ok = await confirmNative(`ختم «${detail.title}» بسته شود؟ بعد از بستن، سهم جدیدی ثبت نمی‌شود.`);
     if (!ok) return;
     try {
       await api.closeKhatm(detail.id, 'closed');
       store.toast('ختم بسته شد', 'info');
       await loadAll();
     } catch (err) {
-      store.toast((err as ApiError).message || 'خطا در بستن ختم', 'err');
+      store.toast(errorText(err, 'ختم بسته نشد. دوباره تلاش کنید.'), 'err');
     }
   }
 
   async function sendReport() {
     if (!detail || reportReason.trim().length < 5) {
-      store.toast('لطفاً دلیل گزارش را کامل‌تر بنویسید', 'err');
+      store.toast('دلیل گزارش را کامل‌تر بنویسید؛ حداقل ۵ کاراکتر.', 'err');
       return;
     }
     try {
       await api.submitReport(detail.id, reportReason.trim());
       showReport = false;
       reportReason = '';
-      store.toast('گزارش شما ثبت شد', 'ok');
+      store.toast('گزارش شما ثبت شد؛ بررسی می‌کنیم.', 'ok');
     } catch (err) {
-      store.toast((err as ApiError).message || 'خطا در ثبت گزارش', 'err');
+      store.toast(errorText(err, 'گزارش ثبت نشد. دوباره تلاش کنید.'), 'err');
     }
   }
 
@@ -461,7 +461,7 @@
     if (!detail || creatingRoom) return;
     roomError = '';
     if (roomTitle.trim().length < 2) {
-      roomError = 'عنوان اتاق باید حداقل ۲ کاراکتر باشد.';
+      roomError = 'عنوان اتاق را با حداقل ۲ کاراکتر بنویسید.';
       return;
     }
     creatingRoom = true;
@@ -482,7 +482,7 @@
       store.toast('اتاق هم‌ذکری ساخته شد', 'ok');
     } catch (err) {
       hapticNotify('error');
-      roomError = (err as ApiError).message || 'خطا در ساخت اتاق ذکر';
+      roomError = errorText(err, 'اتاق ذکر ساخته نشد. اتصال را بررسی کنید و دوباره تلاش کنید.');
     } finally {
       creatingRoom = false;
     }
@@ -523,7 +523,7 @@
     </div>
   {:else if errorMsg || !detail}
     <div class="card-surface p-6 text-center space-y-3">
-      <p class="font-bold text-sm" style="color: var(--err);">{errorMsg || 'ختم یافت نشد'}</p>
+      <p class="font-bold text-sm" style="color: var(--err);">{errorMsg || 'این ختم پیدا نشد یا حذف شده است.'}</p>
       <button type="button" class="ghost-btn" onclick={() => store.goTab('home')}>بازگشت به خانه</button>
     </div>
   {:else}
@@ -590,8 +590,8 @@
 
       <div class="w-full mt-4 pt-3 border-t flex flex-wrap items-center justify-between gap-2 text-xs" style="border-color: var(--line);">
         <button type="button" class="ghost-btn !min-h-9 !px-3 text-xs" onclick={shareInvite}>
-          <Icon name="copy" size={14} />
-          کپی لینک
+          <Icon name="share" size={14} />
+          ارسال دعوت
         </button>
         {#if isOwner}
           <button type="button" class="ghost-btn !min-h-9 !px-3 text-xs" onclick={togglePublic}>
@@ -621,7 +621,7 @@
             </div>
           </div>
           <span class="pill {myActiveClaim.state === 'done' ? 'pill-ok' : 'pill-fox'}">
-            {myActiveClaim.state === 'done' ? 'تاییدشده' : 'منتظر تایید شما'}
+            {myActiveClaim.state === 'done' ? 'تأییدشده' : 'منتظر تأیید شما'}
           </span>
         </div>
 
@@ -645,7 +645,7 @@
               <div>
                 <label class="block text-[11px] font-bold mb-1" for="nextName">
                   <Icon name="link" size={12} class="inline" />
-                  پاس دادن باتون زنجیره به نفر بعد (اختیاری)
+                  نفر بعدی زنجیره (اختیاری)
                 </label>
                 <input
                   id="nextName"
@@ -663,7 +663,7 @@
                   onclick={() => markClaimDone(myActiveClaim.id, detail?.type === 'count' ? myActiveClaim.pledged : undefined)}
                 >
                   <Icon name="check" size={16} />
-                  تایید انجام
+                  تأیید انجام
                 </button>
                 <button
                   type="button"
@@ -675,7 +675,7 @@
                 </button>
               </div>
               <p class="text-[11px] m-0 leading-relaxed" style="color: var(--mut);">
-                اگر نیابت یا نیتی در کارت «نیابت و نیت» بالا نوشته باشید، همراه همین تایید ثبت می‌شود.
+                اگر نیابت یا نیتی در کارت «نیابت و نیت» بالا نوشته باشید، همراه همین تأیید ثبت می‌شود.
               </p>
             {:else}
               <div class="flex flex-wrap gap-2">
@@ -695,7 +695,7 @@
                   disabled={busyAction}
                   onclick={() => revertClaim(myActiveClaim.id)}
                 >
-                  برگشت به حالت در انتظار
+                  برگرداندن به در انتظار
                 </button>
               </div>
             {/if}
@@ -730,7 +730,7 @@
             class="input-field text-xs"
             maxlength="60"
             bind:value={niyabatInput}
-            placeholder="مثلاً: پدرم، مرحوم حاج حسن، یا نام دوست‌تان"
+            placeholder="مثلاً: پدرم، مرحوم حاج حسن"
           />
           <p class="text-[10.5px] mt-1 m-0" style="color: var(--mut);">
             بعد از تکمیل، کارت هدیهٔ تصویری برای همان شخص آماده می‌شود.
@@ -785,7 +785,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button type="button" class="ok-btn w-full" disabled={busyAction} onclick={() => submitCount(true)}>
               <Icon name="check" size={17} />
-              انجام دادم و تایید می‌کنم
+              انجام دادم
             </button>
             <button type="button" class="ember-btn w-full" disabled={busyAction} onclick={() => submitCount(false)}>
               ثبت تعهد برای بعد
@@ -801,7 +801,7 @@
           <div class="flex items-center gap-2.5 text-[10.5px]" style="color: var(--mut);">
             <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full border" style="border-color: var(--line-strong);"></span>آزاد</span>
             <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full" style="background: var(--fox);"></span>رزرو</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full" style="background: var(--ok);"></span>تاییدشده</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full" style="background: var(--ok);"></span>تأییدشده</span>
           </div>
         </div>
 
@@ -814,7 +814,7 @@
                 'slot-tile p-2.5 rounded-xl border text-center cursor-pointer min-h-[56px] flex flex-col items-center justify-center',
                 chainTargetPart?.id === part.id && 'chain-target'
               ]}
-              aria-label={`${part.label}${part.status === 'free' ? ' — آزاد' : part.status === 'done' ? ' — تاییدشده' : ' — رزرو'}`}
+              aria-label={`${part.label}${part.status === 'free' ? ' — آزاد' : part.status === 'done' ? ' — تأییدشده' : ' — رزرو'}`}
               style="
                 background: {part.status === 'done'
                   ? 'var(--ok-soft)'
@@ -838,11 +838,11 @@
               {#if part.status === 'done'}
                 <span class="text-[10px] font-semibold mt-0.5 inline-flex items-center gap-0.5" style="color: var(--ok);">
                   <Icon name="check" size={11} />
-                  تایید
+                  تأیید
                 </span>
               {:else if part.status === 'claimed'}
                 <span class="text-[10px] font-semibold mt-0.5 truncate max-w-full" style="color: var(--fox);">
-                  {part.claimer_id === store.user?.id ? 'تایید کن' : (part.claimer_name ?? 'رزرو')}
+                  {part.claimer_id === store.user?.id ? 'تأیید کن' : (part.claimer_name ?? 'رزرو')}
                 </span>
               {/if}
               {#if part.niyabat_for}
@@ -898,7 +898,7 @@
           </ol>
         {:else}
           <p class="text-xs m-0 leading-relaxed" style="color: var(--mut);">
-            وقتی سهمی را تایید کنید، می‌توانید باتون را با نام نفر بعد به او پاس بدهید؛ لینک زنجیره را در چت همان شخص بفرستید.
+            وقتی سهمی را تأیید کنید، می‌توانید باتون را با نام نفر بعد به او پاس بدهید؛ لینک زنجیره را در چت همان شخص بفرستید.
           </p>
         {/if}
 
@@ -978,7 +978,7 @@
           {/if}
           <button type="submit" class="ember-btn w-full !min-h-10 text-xs" disabled={creatingRoom}>
             <Icon name="sparkles" size={15} />
-            {creatingRoom ? 'در حال ساخت...' : 'ساخت و شروع اتاق ذکر'}
+            {creatingRoom ? 'در حال ساخت…' : 'ساخت و شروع اتاق ذکر'}
           </button>
         </form>
       {/if}
@@ -1052,7 +1052,7 @@
     {#if showReport}
       <section class="card-surface p-4 space-y-2.5">
         <div class="text-xs font-bold">گزارش محتوای نامناسب</div>
-        <textarea class="input-field text-xs" rows="2" bind:value={reportReason} placeholder="دلیل گزارش را بنویسید..."></textarea>
+        <textarea class="input-field text-xs" rows="2" bind:value={reportReason} placeholder="مثلاً: محتوای نامناسب در توضیحات"></textarea>
         <div class="flex gap-2">
           <button type="button" class="ember-btn !min-h-10 text-xs" onclick={sendReport}>ثبت گزارش</button>
           <button type="button" class="ghost-btn !min-h-10 text-xs" onclick={() => (showReport = false)}>انصراف</button>

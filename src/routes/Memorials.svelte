@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { api, type ApiError, type Memorial } from '../lib/api';
+  import { api, type Memorial } from '../lib/api';
   import { store } from '../lib/store.svelte';
+  import { errorText } from '../lib/errors';
   import { hapticNotify, confirmNative } from '../lib/eitaa';
   import {
     formatJalali,
@@ -28,8 +29,8 @@
   async function loadAll() {
     try {
       items = await api.getMemorials();
-    } catch {
-      store.toast('خطا در بارگذاری یادبودها', 'err');
+    } catch (err) {
+      store.toast(errorText(err, 'یادبودها بارگذاری نشدند. اتصال را بررسی کنید و دوباره تلاش کنید.'), 'err');
     } finally {
       loading = false;
     }
@@ -44,12 +45,12 @@
     if (submitting) return;
     errorMsg = '';
     if (name.trim().length < 2) {
-      errorMsg = 'نام باید حداقل ۲ کاراکتر باشد.';
+      errorMsg = 'نام را با حداقل ۲ کاراکتر بنویسید.';
       return;
     }
     const ts = dateInputToUnix(dateInput);
     if (!ts) {
-      errorMsg = 'لطفاً تاریخ معتبری انتخاب کنید.';
+      errorMsg = 'تاریخ سالگرد را انتخاب کنید.';
       return;
     }
     submitting = true;
@@ -62,11 +63,11 @@
       });
       items = [created, ...items];
       hapticNotify('success');
-      store.toast('یادبود ثبت شد 🕯️', 'ok');
+      store.toast(`یادبود «${created.name}» ثبت شد`, 'ok');
       name = '';
     } catch (err) {
       hapticNotify('error');
-      errorMsg = (err as ApiError).message || 'خطا در ثبت یادبود';
+      errorMsg = errorText(err, 'یادبود ثبت نشد. اتصال را بررسی کنید و دوباره تلاش کنید.');
     } finally {
       submitting = false;
     }
@@ -78,9 +79,9 @@
     try {
       await api.patchMemorial(item.id, { notify_enabled: !item.notify_enabled });
       items = items.map((m) => (m.id === item.id ? { ...m, notify_enabled: !m.notify_enabled } : m));
-      store.toast(!item.notify_enabled ? 'در سالگرد، ختم یادبود خودکار ساخته و اطلاع داده می‌شود' : 'یادآوری سالگرد غیرفعال شد', 'ok');
+      store.toast(!item.notify_enabled ? 'یادآوری سالگرد روشن شد' : 'یادآوری سالگرد خاموش شد', 'ok');
     } catch (err) {
-      store.toast((err as ApiError).message || 'خطا در تغییر وضعیت', 'err');
+      store.toast(errorText(err, 'وضعیت یادآوری تغییر نکرد. دوباره تلاش کنید.'), 'err');
     } finally {
       busyId = null;
     }
@@ -92,25 +93,25 @@
     try {
       const created = await api.createMemorialKhatm(item.id);
       hapticNotify('success');
-      store.toast('ختم یادبود ساخته شد', 'ok');
+      store.toast(`ختم یادبود «${item.name}» ساخته شد`, 'ok');
       store.navigate({ name: 'khatm', id: created.id });
     } catch (err) {
-      store.toast((err as ApiError).message || 'خطا در ساخت ختم یادبود', 'err');
+      store.toast(errorText(err, 'ختم یادبود ساخته نشد. اتصال را بررسی کنید و دوباره تلاش کنید.'), 'err');
     } finally {
       busyId = null;
     }
   }
 
   async function removeMemorial(item: Memorial) {
-    const ok = await confirmNative(`یادبود «${item.name}» حذف شود؟`);
+    const ok = await confirmNative(`یادبود «${item.name}» حذف شود؟ این کار برگشت‌پذیر نیست.`);
     if (!ok) return;
     busyId = item.id;
     try {
       await api.deleteMemorial(item.id);
       items = items.filter((m) => m.id !== item.id);
-      store.toast('یادبود حذف شد', 'info');
+      store.toast(`یادبود «${item.name}» حذف شد`, 'info');
     } catch (err) {
-      store.toast((err as ApiError).message || 'خطا در حذف یادبود', 'err');
+      store.toast(errorText(err, 'یادبود حذف نشد. دوباره تلاش کنید.'), 'err');
     } finally {
       busyId = null;
     }
@@ -138,8 +139,10 @@
       <Icon name="candle" size={24} />
     </div>
     <p class="text-xs leading-relaxed m-0" style="color: var(--mut);">
-      «یاد عزیزان با خواندن قرآن و صلوات زنده می‌ماند.» <br />
-      تاریخ سالگرد را ثبت کنید تا در هر سال، در همان روز ختم یادبود برایتان آماده شود.
+      «یاد عزیزان با خواندن قرآن و صلوات زنده می‌ماند.»
+    </p>
+    <p class="text-xs leading-relaxed m-0" style="color: var(--mut);">
+      تاریخ سالگرد را ثبت کنید تا هر سال در همان روز، ختم یادبود برایتان آماده شود.
     </p>
   </section>
 
@@ -177,7 +180,7 @@
         aria-pressed={notifyEnabled}
         onclick={() => (notifyEnabled = !notifyEnabled)}
       >
-        <span class="text-xs font-bold">ساخت خودکار ختم یادبود در سالگرد + اطلاع‌رسانی</span>
+        <span class="text-xs font-bold">ساخت خودکار ختم در سالگرد و اطلاع‌رسانی</span>
         <span class="pill {notifyEnabled ? 'pill-fox' : 'pill-mut'}">{notifyEnabled ? 'روشن' : 'خاموش'}</span>
       </button>
 
@@ -189,7 +192,7 @@
 
       <button type="submit" class="ember-btn w-full fox-glow" disabled={submitting}>
         <Icon name="plus" size={17} />
-        {submitting ? 'در حال ثبت...' : 'ثبت یادبود'}
+        {submitting ? 'در حال ثبت…' : 'ثبت یادبود'}
       </button>
     </form>
   </section>

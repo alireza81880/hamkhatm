@@ -55,8 +55,8 @@
       `مجموع: ${formatFaNumber(doneCount)} ${unit} با همراهی ${formatFaNumber(participants)} نفر.\n` +
       `قبول باشد؛ خدا خیرتان دهد.\n` +
       shareUrl;
-    const res = await shareTextOrUrl(title, text);
-    if (res === 'copied') store.toast('متن جشن کپی شد', 'ok');
+    const res = await shareTextOrUrl(title, text, shareUrl);
+    if (res === 'copied') store.toast('متن جشن کپی شد؛ در گروه بفرستید', 'ok');
   }
 </script>
 
@@ -85,10 +85,10 @@
 
   <div class="card-surface p-4 text-sm leading-relaxed relative z-10">
     <p class="m-0" style="color: var(--txt);">
-      اللَّهُمَّ تَقَبَّلْ مِنَّا هَذَا الْعَمَلَ وَاجْعَلْهُ خَالِصاً لِوَجْهِكَ الْكَرِيمِ.
+اللَّهُمَّ، تَقَبَّلْ مِنَّا هَذَا الْعَمَلَ بِرَحْمَتِكَ.
     </p>
     <p class="text-xs mt-2 m-0" style="color: var(--mut);">
-      پروردگارا، این ختم را به کرم خویش بپذیر و اجر همه‌ همراهان را افزون فرما.
+      پروردگارا، این کار را بپذیر. اجر همهٔ همراهان را افزون فرما.
     </p>
   </div>
 
@@ -99,7 +99,7 @@
     </button>
     <button type="button" class="ghost-btn w-full" onclick={openCertificate}>
       <Icon name="scroll" size={18} />
-      ساخت گواهی تکمیل قابل اشتراک
+      ساخت گواهی تکمیل
     </button>
     <button type="button" class="ghost-btn w-full" onclick={() => store.navigate({ name: 'khatm', id }, true)}>
       مشاهده صفحه ختم

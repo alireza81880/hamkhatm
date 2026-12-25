@@ -3,6 +3,7 @@
   import { api, type Claim, type Khatm } from '../lib/api';
   import { store } from '../lib/store.svelte';
   import { formatFaNumber, formatRelativeTime } from '../lib/format';
+  import { errorText } from '../lib/errors';
   import MiniRing from '../components/MiniRing.svelte';
   import Icon from '../components/Icon.svelte';
 
@@ -19,8 +20,8 @@
       const [c, k] = await Promise.all([api.getMyClaims(), api.getMyKhatms()]);
       claims = c;
       khatms = k;
-    } catch {
-      store.toast('خطا در بارگذاری داشبورد', 'err');
+    } catch (err) {
+      store.toast(errorText(err, 'داشبورد بارگذاری نشد. اتصال را بررسی کنید و دوباره تلاش کنید.'), 'err');
     } finally {
       loading = false;
     }
@@ -36,7 +37,7 @@
   <div class="grid grid-cols-4 gap-2" aria-label="ابزارهای معنوی">
     <button type="button" class="card-surface card-interactive quick-tool" onclick={() => store.navigate({ name: 'recap' })}>
       <span class="quick-tool-icon"><Icon name="scroll" size={18} /></span>
-      <span class="text-[10.5px] font-bold">کارنامه</span>
+      <span class="text-[10.5px] font-bold">کارنامهٔ معنوی</span>
     </button>
     <button type="button" class="card-surface card-interactive quick-tool" onclick={() => store.navigate({ name: 'memorials' })}>
       <span class="quick-tool-icon"><Icon name="candle" size={18} /></span>
@@ -90,7 +91,7 @@
   {:else if tab === 'active'}
     {#if activeClaims.length === 0}
       <div class="card-surface p-6 text-center space-y-2">
-        <p class="font-bold text-sm">سهم فعالی ندارید</p>
+        <p class="font-bold text-sm">هنوز سهم فعالی ندارید</p>
         <p class="text-xs" style="color: var(--mut);">از لینک گروه یک ختم را باز کنید یا ختم جدیدی بسازید.</p>
         <button type="button" class="ember-btn mt-2" onclick={() => store.goTab('templates')}>ساخت ختم جدید</button>
       </div>
@@ -151,8 +152,11 @@
     {/if}
   {:else}
     {#if historyClaims.length === 0}
-      <div class="card-surface p-6 text-center text-sm" style="color: var(--mut);">
-        تاریخچهٔ شما فعلاً خالی است.
+      <div class="card-surface p-6 text-center space-y-2">
+        <p class="font-bold text-sm m-0">هنوز سابقه‌ای ثبت نشده</p>
+        <p class="text-xs m-0" style="color: var(--mut);">
+          سهم‌های انجام‌شده و رهاشدهٔ شما اینجا دیده می‌شوند.
+        </p>
       </div>
     {:else}
       <div class="list-group">

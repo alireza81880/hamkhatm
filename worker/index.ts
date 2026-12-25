@@ -67,7 +67,7 @@ app.use('*', async (c, next) => {
 async function requireAuth(c: Context<AppEnv>, next: Next) {
   const authHeader = c.req.header('Authorization') ?? '';
   if (!authHeader.startsWith('Bearer ')) {
-    return errorJson(c, 401, 'UNAUTHORIZED', 'نشست شما معتبر نیست. لطفاً برنامه را از ایتا باز کنید.');
+    return errorJson(c, 401, 'UNAUTHORIZED', 'نشست شما معتبر نیست. برنامه را از ایتا دوباره باز کنید.');
   }
   const token = authHeader.slice(7).trim();
   if (token.length < 32) {
@@ -729,7 +729,7 @@ api.post('/khatms/:id/claims', async (c) => {
   // Slot mode (atomic claim using conditional update + UNIQUE constraint)
   const partId = parsed.data.part_id;
   if (!partId) {
-    return errorJson(c, 422, 'VALIDATION_ERROR', 'لطفاً یک بخش را انتخاب کنید.');
+    return errorJson(c, 422, 'VALIDATION_ERROR', 'یک بخش را انتخاب کنید.');
   }
 
   const part = await c.env.DB.prepare('SELECT id, label, status FROM parts WHERE id = ? AND khatm_id = ?')
@@ -1012,7 +1012,7 @@ api.post('/reports', async (c) => {
   const body = await c.req.json().catch(() => null);
   const parsed = reportSchema.safeParse(body);
   if (!parsed.success) {
-    return errorJson(c, 422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'لطفاً دلیل را وارد کنید.');
+    return errorJson(c, 422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'دلیل گزارش را بنویسید.');
   }
 
   await c.env.DB.prepare('INSERT INTO reports (khatm_id, reporter_id, reason, created_at) VALUES (?, ?, ?, ?)')
@@ -1100,9 +1100,9 @@ api.post('/khatms/:id/zikr-rooms', async (c) => {
     return errorJson(c, 422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'اطلاعات اتاق ذکر نامعتبر است.');
   }
 
-  const khatm = await c.env.DB.prepare('SELECT id, status, unit FROM khatms WHERE id = ?')
+  const khatm = await c.env.DB.prepare('SELECT id, type, status, unit FROM khatms WHERE id = ?')
     .bind(id)
-    .first<{ id: string; status: string; unit: string }>();
+    .first<{ id: string; type: string; status: string; unit: string }>();
   if (!khatm) return errorJson(c, 404, 'NOT_FOUND', 'ختم یافت نشد.');
 
   const now = nowSec();
@@ -1110,6 +1110,7 @@ api.post('/khatms/:id/zikr-rooms', async (c) => {
   const durationMin = parsed.data.duration_min ?? 60;
   const endsAt = startsAt + durationMin * 60;
   const roomId = generateId('z_', 10);
+  const roomUnit = khatm.type === 'count' ? khatm.unit || 'ذکر' : 'ذکر';
 
   await c.env.DB.prepare(
     `INSERT INTO zikr_rooms (id, khatm_id, title, unit, target_count, starts_at, ends_at, created_by, status, created_at)
@@ -1119,7 +1120,7 @@ api.post('/khatms/:id/zikr-rooms', async (c) => {
       roomId,
       id,
       parsed.data.title,
-      khatm.unit || 'ذکر',
+      roomUnit,
       parsed.data.target_count ?? 100,
       startsAt,
       endsAt,
@@ -1486,7 +1487,7 @@ app.all('*', async (c) => {
 
 app.onError((err, c) => {
   console.log(JSON.stringify({ event: 'unhandled_error', reqId: c.get('requestId'), err: String(err) }));
-  return errorJson(c, 500, 'INTERNAL_ERROR', 'خطای غیرمنتظره در سرور رخ داد.');
+  return errorJson(c, 500, 'INTERNAL_ERROR', 'مشکلی در سرور پیش آمد. کمی بعد دوباره تلاش کنید.');
 });
 
 export default {

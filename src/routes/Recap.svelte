@@ -3,6 +3,7 @@
   import { api, type Recap } from '../lib/api';
   import { store } from '../lib/store.svelte';
   import { formatFaNumber } from '../lib/format';
+  import { errorText } from '../lib/errors';
   import { formatJalali } from '../../shared/temporal';
   import type { ShareCardOptions } from '../lib/share-card';
   import ShareCardModal from '../components/ShareCardModal.svelte';
@@ -17,8 +18,8 @@
     loading = true;
     try {
       recap = await api.getRecap(d);
-    } catch {
-      store.toast('خطا در دریافت کارنامهٔ معنوی', 'err');
+    } catch (err) {
+      store.toast(errorText(err, 'کارنامهٔ معنوی دریافت نشد. اتصال را بررسی کنید و دوباره تلاش کنید.'), 'err');
     } finally {
       loading = false;
     }
@@ -188,11 +189,11 @@
     {#if recap.claims_done === 0 && recap.khatms_created === 0 && recap.amins_given === 0 && recap.zikr_count === 0}
       <section class="card-surface p-4 text-center space-y-2">
         <p class="text-xs m-0" style="color: var(--mut);">
-          در این بازه فعالیتی ثبت نشده؛ با یک ختم یا تسبیح شروع کنید.
+          هنوز در این بازه اقدامی ثبت نشده. با یک ختم یا تسبیح شروع کنید.
         </p>
         <button type="button" class="ghost-btn text-xs" onclick={() => store.navigate({ name: 'tasbih' })}>
           <Icon name="beads" size={15} />
-          باز کردن تسبیح هپتیک
+          باز کردن تسبیح
         </button>
       </section>
     {/if}

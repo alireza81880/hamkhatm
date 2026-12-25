@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { api, type ApiError, type NiyatWallItem } from '../lib/api';
+  import { api, type NiyatWallItem } from '../lib/api';
   import { store } from '../lib/store.svelte';
   import { formatFaNumber, formatRelativeTime } from '../lib/format';
+  import { errorText } from '../lib/errors';
   import { hapticImpact, hapticNotify } from '../lib/eitaa';
   import Icon from './Icon.svelte';
 
@@ -25,7 +26,7 @@
       if (res.already) store.toast('قبلاً به این نیت آمین گفته‌ایت', 'info');
     } catch (err) {
       hapticNotify('error');
-      store.toast((err as ApiError).message || 'خطا در ثبت آمین', 'err');
+      store.toast(errorText(err, 'آمین ثبت نشد. اتصال را بررسی کنید و دوباره تلاش کنید.'), 'err');
     } finally {
       busyId = null;
     }
@@ -64,7 +65,7 @@
                     {item.part_label ?? `${formatFaNumber(item.done || item.pledged)} ${unit}`}
                   </span>
                   {#if item.state === 'done'}
-                    <span class="text-[10px]" style="color: var(--ok);">تایید شد ✓</span>
+                    <span class="text-[10px]" style="color: var(--ok);">تأیید شد ✓</span>
                   {/if}
                 </div>
                 <span class="text-[10px] shrink-0" style="color: var(--mut);">

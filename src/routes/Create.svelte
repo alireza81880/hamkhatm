@@ -1,7 +1,8 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { api, type ApiError } from '../lib/api';
+  import { api } from '../lib/api';
   import { store } from '../lib/store.svelte';
+  import { errorText } from '../lib/errors';
   import { hapticNotify } from '../lib/eitaa';
   import Icon from '../components/Icon.svelte';
 
@@ -46,7 +47,7 @@
     errorMsg = '';
 
     if (title.trim().length < 3) {
-      errorMsg = 'عنوان باید حداقل ۳ کاراکتر باشد.';
+      errorMsg = 'عنوان را با حداقل ۳ کاراکتر بنویسید.';
       return;
     }
 
@@ -65,11 +66,11 @@
         is_public: isPublic
       });
       hapticNotify('success');
-      store.toast(isPublic ? 'ختم ساخته شد و در اکسپلور منتشر گردید' : 'ختم خصوصی ساخته شد', 'ok');
+      store.toast(isPublic ? 'ختم ساخته شد و در اکسپلور منتشر شد' : 'ختم خصوصی ساخته شد', 'ok');
       store.navigate({ name: 'khatm', id: created.id }, true);
     } catch (err) {
       hapticNotify('error');
-      errorMsg = (err as ApiError).message || 'خطا در ساخت ختم';
+      errorMsg = errorText(err, 'ختم ساخته نشد. اتصال را بررسی کنید و دوباره تلاش کنید.');
     } finally {
       submitting = false;
     }
@@ -101,7 +102,7 @@
 
       <div>
         <label class="block text-xs font-bold mb-1.5" for="niyat">نیت (اختیاری)</label>
-        <input id="niyat" class="input-field" bind:value={niyat} maxlength="120" placeholder="شادی روح، شفا، حاجت..." />
+        <input id="niyat" class="input-field" bind:value={niyat} maxlength="120" placeholder="مثلاً: شادی روح اموات" />
         <div class="flex flex-wrap gap-1.5 mt-2">
           {#each niyatPresets as preset}
             <button
@@ -159,7 +160,7 @@
 
       <div>
         <label class="block text-xs font-bold mb-1.5" for="desc">توضیحات (اختیاری)</label>
-        <textarea id="desc" class="input-field" rows="2" maxlength="500" bind:value={description} placeholder="توضیح کوتاه برای همراهان..."></textarea>
+        <textarea id="desc" class="input-field" rows="2" maxlength="500" bind:value={description} placeholder="مثلاً: هر شب ساعت ۲۱"></textarea>
       </div>
 
       <!-- Explore Visibility Toggle -->
@@ -195,7 +196,7 @@
     {/if}
 
     <button type="submit" class="ember-btn w-full fox-glow" disabled={submitting}>
-      {submitting ? 'در حال ساخت...' : 'ساخت ختم و دریافت لینک'}
+      {submitting ? 'در حال ساخت…' : 'ساخت ختم'}
     </button>
   </form>
 </div>

@@ -118,7 +118,7 @@ export const reminderSchema = z.object({
 
 export const reportSchema = z.object({
   khatm_id: z.string().regex(/^k_[a-z0-9]{10}$/, 'شناسهٔ ختم نامعتبر است'),
-  reason: safeText(500).refine((v) => v.length >= 5, 'لطفاً دلیل گزارش را کامل‌تر بنویسید')
+  reason: safeText(500).refine((v) => v.length >= 5, 'دلیل گزارش را کامل‌تر بنویسید؛ حداقل ۵ کاراکتر.')
 });
 
 export const khatmIdRegex = /^k_[a-z0-9]{10}$/;

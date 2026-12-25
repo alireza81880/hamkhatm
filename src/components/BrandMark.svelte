@@ -6,6 +6,8 @@
   let { size = 36, class: className = '' }: Props = $props();
 </script>
 
+<!-- هم‌نوا app icon: a completion ring (khatm) with a four-point spark and one bead in the gap.
+     Same drawing as public/app-icon.svg; colors follow the theme tokens. -->
 <svg
   width={size}
   height={size}
@@ -16,43 +18,37 @@
   aria-hidden="true"
 >
   <defs>
-    <linearGradient id="hnBg" x1="4" y1="2" x2="44" y2="46" gradientUnits="userSpaceOnUse">
+    <linearGradient id="hnBrandBg" x1="5" y1="2" x2="43" y2="46" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="var(--fox2)" />
-      <stop offset="55%" stop-color="var(--brand)" />
+      <stop offset="48%" stop-color="var(--brand)" />
       <stop offset="100%" stop-color="var(--brand-hover)" />
-    </linearGradient>
-    <linearGradient id="hnArc" x1="12" y1="12" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F2FFF8" />
-      <stop offset="100%" stop-color="#D3F9E6" />
     </linearGradient>
   </defs>
 
-  <!-- Soft rounded squircle badge -->
-  <rect x="2" y="2" width="44" height="44" rx="14" fill="url(#hnBg)" />
-  <rect x="2.75" y="2.75" width="42.5" height="42.5" rx="13.25" stroke="rgba(255,255,255,0.32)" stroke-width="1.5" />
+  <!-- Squircle badge -->
+  <rect x="2" y="2" width="44" height="44" rx="14" fill="url(#hnBrandBg)" />
+  <rect x="2.75" y="2.75" width="42.5" height="42.5" rx="13.25" stroke="rgba(255,255,255,0.34)" stroke-width="1.5" />
 
-  <!-- Subtle outer completion track -->
-  <circle cx="24" cy="24" r="12.5" stroke="rgba(255,255,255,0.28)" stroke-width="2.4" />
+  <!-- Glass highlight on the top edge -->
+  <path d="M8 15C8 10.6 11.6 7 16 7h9" stroke="rgba(255,255,255,0.32)" stroke-width="2" stroke-linecap="round" />
 
-  <!-- Active geometric collective arc -->
+  <!-- Completion ring track -->
+  <circle cx="24" cy="25" r="11.5" stroke="rgba(255,255,255,0.26)" stroke-width="2.6" />
+
+  <!-- Active completion arc (270°) -->
   <path
-    d="M24 11.5A12.5 12.5 0 0 1 36.2 26.8"
-    stroke="url(#hnArc)"
-    stroke-width="2.8"
+    d="M24 13.5A11.5 11.5 0 1 1 12.5 25"
+    stroke="#ffffff"
+    stroke-width="3.2"
     stroke-linecap="round"
   />
-  <path
-    d="M24 36.5A12.5 12.5 0 0 1 11.8 21.2"
-    stroke="url(#hnArc)"
-    stroke-width="2.8"
-    stroke-linecap="round"
-    opacity="0.88"
-  />
 
-  <!-- Center minimalist crescent + node (collective unity) -->
+  <!-- One bead in the open gap -->
+  <circle cx="15.87" cy="16.87" r="2.15" fill="#ffffff" />
+
+  <!-- Four-point spark in the center -->
   <path
-    d="M24 17.5L26.2 21.8L30.5 24L26.2 26.2L24 30.5L21.8 26.2L17.5 24L21.8 21.8L24 17.5Z"
-    fill="#F2FFF8"
+    d="M24 18.6 25.6 23.4 30.4 25 25.6 26.6 24 31.4 22.4 26.6 17.6 25 22.4 23.4z"
+    fill="#ffffff"
   />
-  <circle cx="24" cy="24" r="2.2" fill="var(--brand)" />
 </svg>

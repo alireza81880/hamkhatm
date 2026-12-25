@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import { api, type ApiError, type Khatm } from '../lib/api';
+  import { api, type Khatm } from '../lib/api';
   import { store } from '../lib/store.svelte';
   import { formatFaNumber } from '../lib/format';
+  import { errorText } from '../lib/errors';
   import { hapticImpact, hapticNotify } from '../lib/eitaa';
   import Icon from '../components/Icon.svelte';
 
@@ -117,7 +118,7 @@
       myKhatms = await api.getMyKhatms();
     } catch (err) {
       hapticNotify('error');
-      store.toast((err as ApiError).message || 'خطا در ثبت در ختم', 'err');
+      store.toast(errorText(err, 'شمارش در ختم ثبت نشد. اتصال را بررسی کنید و دوباره تلاش کنید.'), 'err');
     } finally {
       busy = false;
     }
@@ -135,7 +136,7 @@
       <Icon name="arrow-right" size={18} />
     </button>
     <div>
-      <h1 class="page-title">تسبیح هپتیک</h1>
+      <h1 class="page-title">تسبیح شمارشگر</h1>
       <p class="text-xs mt-0.5" style="color: var(--mut);">با هر ذکر، لرزش کوتاه و حلقهٔ نورانی</p>
     </div>
   </header>
@@ -155,7 +156,7 @@
         </button>
       {/each}
     </div>
-    <input class="input-field text-xs" maxlength="40" bind:value={zikrText} placeholder="یا ذکر دلخواه..." aria-label="ذکر دلخواه" oninput={persist} />
+    <input class="input-field text-xs" maxlength="40" bind:value={zikrText} placeholder="مثلاً: یا رحیم" aria-label="ذکر دلخواه" oninput={persist} />
   </section>
 
   <!-- Tasbih counter -->
@@ -228,7 +229,7 @@
 
     {#if claimKhatms.length === 0}
       <p class="text-xs m-0 leading-relaxed" style="color: var(--mut);">
-        ختم شمارشیِ فعالی ندارید. یک ختم صلوات یا ذکر بسازید یا به ختم گروهی بپیوندید تا شمارش تسبیح را در آن ثبت کنید.
+        ختم شمارشیِ فعالی ندارید. یک ختم صلوات یا ذکر بسازید تا شمارش تسبیح را در آن ثبت کنید.
       </p>
       <button type="button" class="ember-btn w-full text-xs" onclick={() => store.goTab('templates')}>
         <Icon name="plus" size={16} />

@@ -5,7 +5,7 @@ info:
   description: API برنامک هم‌ختم — تک‌Worker روی Cloudflare (هم‌مبدأ با فرانت)
 servers: [{url: "https://hamkhatm.YOUR-DOMAIN.com/api/v1"}]
 security: [{bearerAuth: []}]
-tags: [auth, khatms, claims, me, reminders, misc]
+tags: [auth, khatms, claims, me, reminders, zikr, recurring, memorials, misc]
 paths:
   /auth/eitaa:
     post:
@@ -70,6 +70,51 @@ paths:
   /stats/public:
     get: {tags: [misc], security: [], summary: آمار تجمیعی بی‌نام, responses: {"200": {description: OK,
       content: {application/json: {schema: {type: object, properties: {completed: {type: integer}, active: {type: integer}, contributions: {type: integer}}}}}}}}
+  /occasions:
+    get: {tags: [misc], security: [], summary: مناسبت‌های پیش‌رو (شب جمعه، محرم، رمضان و ...), responses: {"200": {description: OK}}}
+  /claims/{id}/amin:
+    post:
+      tags: [claims]; summary: آمین برای نیت یک سهم (یک بار برای هر کاربر/سهم)
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses: {"200": {description: OK}, "404": {$ref: "#/components/responses/NotFound"}, "409": {$ref: "#/components/responses/Conflict"}}}
+  /khatms/{id}/zikr-rooms:
+    parameters: [{$ref: "#/components/parameters/KhatmId"}]
+    get: {tags: [zikr], summary: اتاق‌های هم‌ذکری یک ختم, responses: {"200": {description: OK}}}
+    post: {tags: [zikr], summary: ساخت اتاق هم‌ذکری, requestBody: {required: true, content: {application/json: {schema: {type: object,
+      required: [title], properties: {title: {type: string, maxLength: 60}, target_count: {type: integer, minimum: 1},
+      starts_at: {type: integer}, duration_min: {type: integer, minimum: 5, maximum: 1440}}}}}},
+      responses: {"201": {description: Created}, "422": {$ref: "#/components/responses/Unprocessable"}}}
+  /zikr-rooms/{id}:
+    get: {tags: [zikr], summary: وضعیت زندهٔ اتاق ذکر (آمار تجمیعی), responses: {"200": {description: OK}, "404": {$ref: "#/components/responses/NotFound"}}}
+  /zikr-rooms/{id}/zikr:
+    post: {tags: [zikr], summary: ثبت ذکر در اتاق زنده, requestBody: {content: {application/json: {schema: {type: object,
+      properties: {count: {type: integer, minimum: 1, maximum: 1000, default: 1}}}}}},
+      responses: {"200": {description: OK}, "409": {$ref: "#/components/responses/Conflict"}}}
+  /zikr-rooms/{id}/end:
+    post: {tags: [zikr], summary: پایان دادن اتاق ذکر (سازنده), responses: {"200": {description: OK}, "403": {$ref: "#/components/responses/Forbidden"}}}
+  /recurring:
+    get: {tags: [recurring], summary: ختم‌های تکرارشوندهٔ من, responses: {"200": {description: OK}}}
+    post: {tags: [recurring], summary: ساخت ختم تکرارشونده (Cron خودکار می‌سازد), requestBody: {required: true, content: {application/json: {schema: {type: object,
+      required: [template_id, title, frequency], properties: {template_id: {type: string}, title: {type: string, maxLength: 80},
+      niyat: {type: string, maxLength: 120}, frequency: {type: string, enum: [weekly_friday, daily, monthly]}, is_public: {type: boolean}}}}}},
+      responses: {"201": {description: Created}, "422": {$ref: "#/components/responses/Unprocessable"}}}
+  /recurring/{id}:
+    patch: {tags: [recurring], summary: فعال/متوقف کردن ختم تکرارشونده, responses: {"200": {description: OK}}}
+    delete: {tags: [recurring], summary: حذف ختم تکرارشونده, responses: {"200": {description: OK}}}
+  /memorials:
+    get: {tags: [memorials], summary: یادبودهای من, responses: {"200": {description: OK}}}
+    post: {tags: [memorials], summary: ثبت یادبود و سالگرد, requestBody: {required: true, content: {application/json: {schema: {type: object,
+      required: [name, memorial_date], properties: {name: {type: string, maxLength: 50}, relation: {type: string, maxLength: 30},
+      memorial_date: {type: integer}, notify_enabled: {type: boolean}}}}}},
+      responses: {"201": {description: Created}, "422": {$ref: "#/components/responses/Unprocessable"}}}
+  /memorials/{id}:
+    patch: {tags: [memorials], summary: ویرایش یادبود, responses: {"200": {description: OK}}}
+    delete: {tags: [memorials], summary: حذف یادبود, responses: {"200": {description: OK}}}
+  /memorials/{id}/khatm:
+    post: {tags: [memorials], summary: ساخت ختم قرآن یادبود, responses: {"201": {description: Created}}}
+  /me/recap:
+    get: {tags: [me], summary: کارنامهٔ معنوی, query: [{name: days, in: query, schema: {type: integer, default: 30}}],
+      responses: {"200": {description: OK}}}
   /healthz:
     get: {tags: [misc], security: [], responses: {"200": {description: OK}}}
 components:
@@ -102,9 +147,12 @@ components:
     KhatmDetail: {allOf: [{$ref: "#/components/schemas/Khatm"}, {type: object, properties: {
       parts: {type: array, items: {$ref: "#/components/schemas/Part"}},
       participants: {type: integer}, done_count: {type: integer}, pledged_count: {type: integer},
-      my_claim: {$ref: "#/components/schemas/Claim"}}}]}
-    ClaimCreate: {type: object, properties: {part_id: {type: integer}, pledged: {type: integer, minimum: 1}}}
+      my_claim: {$ref: "#/components/schemas/Claim"},
+      niyat_wall: {type: array, items: {type: object}}, chain: {type: array, items: {type: object}}}}]}
+    ClaimCreate: {type: object, properties: {part_id: {type: integer}, pledged: {type: integer, minimum: 1},
+      confirm_now: {type: boolean}, niyabat_for: {type: string, maxLength: 60}, niyat: {type: string, maxLength: 80}}}
     Claim: {type: object, properties: {id: {type: string}, khatm_id: {type: string}, part_id: {type: integer},
-      pledged: {type: integer}, done: {type: integer}, state: {type: string, enum: [active, done, released]}, created_at: {type: integer}}}
+      pledged: {type: integer}, done: {type: integer}, state: {type: string, enum: [active, done, released]}, created_at: {type: integer},
+      niyabat_for: {type: string}, niyat: {type: string}, amin_count: {type: integer}, next_name: {type: string}, amined: {type: boolean}}}
     Activity: {type: object, properties: {kind: {type: string}, user_name: {type: string}, meta: {type: object}, created_at: {type: integer}}}
     Error: {type: object, required: [code, message], properties: {code: {type: string}, message: {type: string}}}

@@ -159,7 +159,7 @@
         <div class="grid grid-cols-3 gap-2.5 text-center">
           <div class="rounded-2xl p-3" style="background: var(--ok-soft); border: 1px solid color-mix(in srgb, var(--ok) 28%, transparent);">
             <div class="text-lg font-extrabold tabular-nums" style="color: var(--ok);">{formatFaNumber(sample.done)}</div>
-            <div class="text-[11px]" style="color: var(--mut);">تاییدشده</div>
+            <div class="text-[11px]" style="color: var(--mut);">تأییدشده</div>
           </div>
           <div class="rounded-2xl p-3" style="background: var(--fox-soft); border: 1px solid color-mix(in srgb, var(--fox) 28%, transparent);">
             <div class="text-lg font-extrabold tabular-nums" style="color: var(--fox);">{formatFaNumber(sample.total - sample.done)}</div>
@@ -178,7 +178,7 @@
           </a>
           <a href="/" class="ok-btn no-underline">
             <Icon name="check" size={16} />
-            تایید سریع
+            تأیید سریع
           </a>
         </div>
       </section>

@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { api, setApiToken, enableDemoMode } from './lib/api';
   import { DEMO_USER, DEMO_TEMPLATES } from './lib/demo-db';
-  import { initWebApp, getWebApp } from './lib/eitaa';
+  import { initWebApp, getWebApp, getEitaaProfile, mergeProfile } from './lib/eitaa';
   import { store } from './lib/store.svelte';
   import BottomNav from './components/BottomNav.svelte';
   import ToastHost from './components/ToastHost.svelte';
@@ -26,10 +26,14 @@
   );
 
   onMount(() => {
-    store.initTheme();
-    if (isProto) return;
+    if (isProto) {
+      store.initTheme();
+      return;
+    }
 
+    // Read Eitaa's color scheme first; initTheme then gives the saved user choice priority.
     initWebApp();
+    store.initTheme();
 
     const wa = getWebApp();
     const onBack = () => store.back();
@@ -37,7 +41,14 @@
 
     const startLocalMode = () => {
       enableDemoMode();
-      store.user = DEMO_USER;
+      const sdkProfile = getEitaaProfile();
+      if (sdkProfile) {
+        store.user = { ...DEMO_USER, ...sdkProfile };
+        store.profileSource = 'eitaa';
+      } else {
+        store.user = DEMO_USER;
+        store.profileSource = 'fallback';
+      }
       store.templates = DEMO_TEMPLATES;
       store.authState = 'ready';
 
@@ -59,10 +70,22 @@
       }
 
       try {
+        const sdkProfile = getEitaaProfile();
         const sess = await api.authEitaa(initData);
         setApiToken(sess.token);
-        store.user = sess.user;
+        store.user = mergeProfile(sess.user, sdkProfile);
+        store.profileSource = 'eitaa';
         store.authState = 'ready';
+
+        // If Eitaa's signed profile had no photo, ask the server once for the stored profile.
+        if (!store.user.photo_url) {
+          api
+            .getMe()
+            .then((me) => {
+              if (store.user) store.user = mergeProfile({ ...store.user, ...me }, sdkProfile);
+            })
+            .catch(() => {});
+        }
 
         api.getTemplates().then((t) => (store.templates = t)).catch(() => {});
 
@@ -99,7 +122,7 @@
     {#if store.authState === 'loading'}
       <div class="pt-20 flex flex-col items-center justify-center gap-4 text-center anim-enter">
         <BrandMark size={64} class="fox-glow rounded-[20px]" />
-        <div class="text-sm font-bold">در حال آماده‌سازی هم‌نوا...</div>
+        <div class="text-sm font-bold">در حال آماده‌سازی هم‌نوا…</div>
         <div class="skeleton h-3 w-40"></div>
       </div>
     {:else}
@@ -141,5 +164,5 @@
   {#if showBottomNav}
     <BottomNav />
   {/if}
-  <ToastHost />
+  <ToastHost raised={showBottomNav} />
 {/if}

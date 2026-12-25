@@ -3,6 +3,7 @@
   import { api, type Khatm, type Occasion } from '../lib/api';
   import { store } from '../lib/store.svelte';
   import { formatFaNumber, formatDeadline } from '../lib/format';
+  import { errorText } from '../lib/errors';
   import { countdownLabel } from '../../shared/temporal';
   import MiniRing from '../components/MiniRing.svelte';
   import Icon from '../components/Icon.svelte';
@@ -20,15 +21,24 @@
     { value: 'custom_slots', label: 'سفارشی' }
   ];
 
+  const hasFilter = $derived(Boolean(query.trim() || filterType));
+
   async function loadExplore() {
     loading = true;
     try {
       items = await api.getExplore(filterType, query);
-    } catch {
-      store.toast('خطا در دریافت لیست اکسپلور', 'err');
+    } catch (err) {
+      items = [];
+      store.toast(errorText(err, 'اکسپلور بارگذاری نشد. اتصال را بررسی کنید و دوباره تلاش کنید.'), 'err');
     } finally {
       loading = false;
     }
+  }
+
+  function clearFilters() {
+    filterType = '';
+    query = '';
+    loadExplore();
   }
 
   onMount(() => {
@@ -60,7 +70,7 @@
     <button
       type="button"
       class="ghost-btn !min-h-10 !w-10 !p-0 shrink-0"
-      aria-label="تغییر تم"
+      aria-label={store.theme === 'dark' ? 'حالت روشن' : 'حالت تاریک'}
       onclick={() => store.toggleTheme()}
     >
       <Icon name={store.theme === 'dark' ? 'sun' : 'moon'} size={18} />
@@ -106,7 +116,8 @@
       type="search"
       class="input-field !pr-10"
       bind:value={query}
-      placeholder="جستجوی عنوان یا نیت ختم..."
+      aria-label="جستجوی ختم‌ها"
+      placeholder="مثلاً: ختم قرآن شب جمعه"
       oninput={() => loadExplore()}
     />
   </form>
@@ -141,12 +152,27 @@
       <div class="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center" style="background: var(--bg2); color: var(--fox);">
         <Icon name="compass" size={24} />
       </div>
-      <div class="font-bold text-sm">ختم عمومی فعالی پیدا نشد</div>
-      <p class="text-xs m-0" style="color: var(--mut);">می‌توانید ختم خود را بسازید و گزینهٔ «انتشار در اکسپلور» را روشن کنید تا بقیه در تکمیل آن کمک کنند.</p>
-      <button type="button" class="ember-btn mt-1" onclick={() => store.goTab('templates')}>
-        <Icon name="plus" size={16} />
-        ساخت و انتشار ختم
-      </button>
+      {#if hasFilter}
+        <div class="font-bold text-sm">
+          {query.trim() ? `ختمی برای «${query.trim()}» پیدا نشد` : 'ختم عمومی فعالی با این فیلتر پیدا نشد'}
+        </div>
+        <p class="text-xs m-0" style="color: var(--mut);">
+          عبارت دیگری را جستجو کنید یا فیلترها را پاک کنید تا همهٔ ختم‌های عمومی دیده شوند.
+        </p>
+        <button type="button" class="ghost-btn mt-1 text-xs" onclick={clearFilters}>
+          <Icon name="refresh" size={15} />
+          پاک کردن فیلترها
+        </button>
+      {:else}
+        <div class="font-bold text-sm">ختم عمومی فعالی پیدا نشد</div>
+        <p class="text-xs m-0" style="color: var(--mut);">
+          ختم خود را بسازید و گزینهٔ «انتشار در اکسپلور عمومی» را روشن کنید تا بقیه در تکمیل آن کمک کنند.
+        </p>
+        <button type="button" class="ember-btn mt-1" onclick={() => store.goTab('templates')}>
+          <Icon name="plus" size={16} />
+          ساخت و انتشار ختم
+        </button>
+      {/if}
     </div>
   {:else}
     <div class="list-group">

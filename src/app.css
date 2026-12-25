@@ -3,45 +3,58 @@
 :root,
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #eef4f0;
-  --bg2: #e2eee6;
-  --card: rgba(250, 255, 251, 0.56);
-  --card-solid: #f8fcf9;
-  --card-hover: rgba(250, 255, 251, 0.78);
-  --line: rgba(25, 82, 54, 0.16);
-  --line-strong: rgba(0, 151, 88, 0.5);
-  --brand: #087f50;
-  --brand-hover: #00a866;
-  --brand-neon: #00b875;
-  --brand-glow: rgba(0, 168, 102, 0.34);
-  --brand-soft: rgba(0, 151, 88, 0.1);
+  /* Light palette inspired by Foxhole VPN's paper, fox-orange and aurora accents. */
+  --bg: #fbf7f2;
+  --bg2: #f3ebe2;
+  --card: rgba(255, 253, 250, 0.7);
+  --card-solid: #fffdfa;
+  --card-hover: rgba(255, 253, 250, 0.92);
+  --line: rgba(52, 32, 16, 0.11);
+  --line-strong: rgba(234, 88, 12, 0.5);
+  --brand: #c2410c;
+  --brand-hover: #e8590c;
+  --brand-neon: #ff7a1a;
+  --brand-glow: rgba(255, 122, 26, 0.32);
+  --brand-soft: rgba(255, 122, 26, 0.11);
   --brand-ink: #ffffff;
   /* Legacy aliases keep route styles consistent while the UI migrates to semantic tokens. */
   --fox: var(--brand);
-  --fox2: #36b980;
-  --fox3: var(--brand-hover);
+  --fox2: #e23d6d;
+  --fox3: #ffc061;
   --fox-soft: var(--brand-soft);
   --fox-ink: var(--brand-ink);
-  --ember: linear-gradient(135deg, rgba(0, 168, 102, 0.18), rgba(0, 184, 117, 0.06));
-  --ok: #187c53;
-  --ok-soft: rgba(24, 124, 83, 0.1);
-  --warn: #9a6717;
-  --err: #bb4545;
-  --err-soft: rgba(187, 69, 69, 0.09);
-  --txt: #172a20;
-  --mut: #566a5d;
-  --blob1: #32d990;
-  --blob1-op: 0.16;
-  --blob2: #4bc9e9;
-  --blob2-op: 0.12;
-  --dot-color: rgba(22, 94, 58, 0.075);
-  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.76), inset 0 -1px 0 rgba(25, 82, 54, 0.035);
-  --shadow-card: 0 10px 32px -22px rgba(22, 66, 42, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.3);
-  --shadow-hover: 0 0 0 1px rgba(0, 168, 102, 0.24), 0 0 28px -12px var(--brand-glow);
+  --ember: linear-gradient(135deg, #ffb15c, #ff7a1a 48%, #ff3d6e);
+  --ok: #0f7a53;
+  --ok-soft: rgba(15, 122, 83, 0.1);
+  --warn: #9a5b07;
+  --err: #c02f46;
+  --err-soft: rgba(192, 47, 70, 0.09);
+  --txt: #1c130e;
+  --mut: #6c5b50;
+  --blob1: #ff9a4d;
+  --blob1-op: 0.22;
+  --blob2: #a78bfa;
+  --blob2-op: 0.15;
+  --dot-color: rgba(120, 72, 36, 0.08);
+  /* Liquid glass layers: dock, lens, specular edge */
+  --glass-hi: rgba(255, 255, 255, 0.88);
+  --glass-mid: rgba(255, 250, 244, 0.64);
+  --glass-lo: rgba(255, 243, 230, 0.76);
+  --glass-spec: rgba(255, 255, 255, 0.95);
+  --glass-rim: rgba(86, 46, 16, 0.1);
+  --lens-hi: rgba(255, 255, 255, 0.96);
+  --lens-mid: rgba(255, 247, 238, 0.84);
+  --lens-lo: rgba(255, 233, 208, 0.92);
+  --dock-shadow: 0 2px 6px -2px rgba(86, 46, 16, 0.16), 0 20px 44px -20px rgba(120, 60, 20, 0.36);
+  --ring-sheen: rgba(255, 255, 255, 0.85);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.88), inset 0 -1px 0 rgba(52, 32, 16, 0.04);
+  --shadow-card: 0 14px 34px -24px rgba(87, 45, 18, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+  --shadow-hover: 0 0 0 1px rgba(255, 122, 26, 0.28), 0 0 28px -12px var(--brand-glow);
   --shadow-cta: 0 0 24px -8px var(--brand-glow), inset 0 1px 0 rgba(255, 255, 255, 0.68);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
   --ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);
+  --ease-spring: cubic-bezier(0.22, 1.12, 0.36, 1);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -95,6 +108,16 @@
   --blob2: #258eff;
   --blob2-op: 0.18;
   --dot-color: rgba(203, 255, 224, 0.06);
+  --glass-hi: rgba(42, 62, 51, 0.76);
+  --glass-mid: rgba(13, 24, 19, 0.58);
+  --glass-lo: rgba(17, 33, 25, 0.7);
+  --glass-spec: rgba(255, 255, 255, 0.16);
+  --glass-rim: rgba(0, 0, 0, 0.42);
+  --lens-hi: rgba(46, 242, 176, 0.16);
+  --lens-mid: rgba(46, 242, 176, 0.08);
+  --lens-lo: rgba(37, 142, 255, 0.12);
+  --dock-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.55), 0 22px 50px -18px rgba(0, 0, 0, 0.88);
+  --ring-sheen: rgba(255, 255, 255, 0.24);
   --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(0, 0, 0, 0.3);
   --shadow-card: 0 18px 48px -34px rgba(0, 0, 0, 0.82), inset 0 0 0 1px rgba(255, 255, 255, 0.025);
   --shadow-hover: 0 0 0 1px rgba(46, 242, 176, 0.28), 0 0 34px -10px var(--brand-glow);
@@ -207,14 +230,58 @@ button:disabled {
   box-shadow: var(--shadow-cta);
 }
 
+/* Custom icon set (ICONS.md): inline SVG, currentColor, optional solid body for active states. */
+.ui-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+
+.ui-icon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ui-icon--filled > svg {
+  fill: currentColor;
+}
+
 .card-surface {
   position: relative;
+  isolation: isolate;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   box-shadow: var(--glass-inset), var(--shadow-card);
   -webkit-backdrop-filter: blur(22px) saturate(155%);
   backdrop-filter: blur(22px) saturate(155%);
+}
+
+/* Foxhole-style gradient rim on glass surfaces (light catches the top corner, accent the bottom). */
+.card-surface::before,
+.list-group::before,
+.liquid-dock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    145deg,
+    var(--ring-sheen),
+    transparent 30%,
+    transparent 64%,
+    color-mix(in oklab, var(--brand-neon) 46%, transparent)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
 }
 
 .card-interactive {
@@ -250,6 +317,8 @@ button:disabled {
 }
 
 .list-group {
+  position: relative;
+  isolation: isolate;
   overflow: hidden;
   background: var(--card);
   border: 1px solid var(--line);
@@ -547,7 +616,7 @@ button:disabled {
 }
 
 .safe-bottom-pad {
-  padding-bottom: calc(var(--safe-bottom) + 88px);
+  padding-bottom: calc(var(--safe-bottom) + 112px);
 }
 
 .page-title {
@@ -558,42 +627,246 @@ button:disabled {
   letter-spacing: -0.02em;
 }
 
-.bottom-nav {
-  padding-bottom: max(8px, var(--safe-bottom));
-  border-top: 1px solid color-mix(in srgb, var(--brand-neon) 24%, var(--line));
-  background: color-mix(in srgb, var(--bg) 62%, transparent);
-  box-shadow: 0 -18px 42px -34px var(--brand-glow), inset 0 1px 0 color-mix(in srgb, var(--brand-neon) 10%, transparent);
-  -webkit-backdrop-filter: blur(22px) saturate(175%);
-  backdrop-filter: blur(22px) saturate(175%);
+/* ---------- Liquid glass bottom dock (inspired by moerat.dev/liquid-glass) ----------
+   A floating capsule of frosted glass that bends light from the page behind it: layered
+   translucency, a specular top edge, a gradient rim, and a tactile lens that glides between
+   tabs and compresses on press. Pure CSS + transform/opacity for 60fps in the Eitaa WebView. */
+.liquid-dock {
+  position: fixed;
+  inset-inline: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  width: auto;
+  max-width: 440px;
+  margin-inline: auto;
+  padding: 6px;
+  border-radius: var(--radius-pill);
+  isolation: isolate;
+  background: linear-gradient(160deg, var(--glass-hi), var(--glass-mid) 44%, var(--glass-lo));
+  box-shadow:
+    var(--dock-shadow),
+    inset 0 1px 0 var(--glass-spec),
+    inset 0 -1px 0 var(--glass-rim);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  transition: transform 240ms var(--ease-spring), box-shadow 240ms ease;
+  will-change: transform;
+  touch-action: manipulation;
 }
 
-.bottom-nav button {
-  position: relative;
-  min-height: 56px;
-  color: var(--mut);
-  transition: background-color 160ms ease, color 160ms ease, text-shadow 160ms ease;
+.liquid-dock.is-pressed {
+  transform: scale(0.985);
 }
 
+/* Pointer-following specular sheen on desktop pointers only. */
 @media (hover: hover) and (pointer: fine) {
-  .bottom-nav button:hover {
-    background: color-mix(in srgb, var(--brand-soft) 72%, transparent);
-    color: var(--brand);
-    text-shadow: 0 0 14px color-mix(in srgb, var(--brand-glow) 70%, transparent);
+  .liquid-dock::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+      120px circle at var(--dock-x, 50%) var(--dock-y, 0%),
+      rgba(255, 255, 255, 0.24),
+      transparent 62%
+    );
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+
+  .liquid-dock:hover::after {
+    opacity: 1;
   }
 }
 
-.bottom-nav button[aria-current="page"] {
-  background: color-mix(in srgb, var(--brand-soft) 52%, transparent);
+.liquid-dock__lens {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  z-index: 0;
+  width: var(--lens-width, 0px);
+  border-radius: var(--radius-pill);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(var(--lens-x, 0px)) scale(var(--lens-scale, 1));
+  transform-origin: center;
+  background: linear-gradient(160deg, var(--lens-hi), var(--lens-mid) 52%, var(--lens-lo));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 0 0 1px color-mix(in srgb, var(--brand-neon) 26%, transparent),
+    0 8px 20px -10px color-mix(in srgb, var(--brand-neon) 55%, transparent);
+  transition:
+    transform 460ms var(--ease-spring),
+    width 460ms var(--ease-spring),
+    opacity 180ms ease;
+}
+
+.liquid-dock__lens.is-ready {
+  opacity: 1;
+}
+
+.liquid-dock__lens.is-pressed {
+  --lens-scale: 0.94;
+  transform: translateX(var(--lens-x, 0px)) scale(0.96, 1.04);
+}
+
+.liquid-dock__tab {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--mut);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 200ms ease, text-shadow 200ms ease, transform 160ms var(--ease-out);
+}
+
+.liquid-dock__tab[aria-current="page"] {
   color: var(--brand);
-  text-shadow: 0 0 16px color-mix(in srgb, var(--brand-glow) 76%, transparent);
+  text-shadow: 0 0 16px color-mix(in srgb, var(--brand-glow) 70%, transparent);
+}
+
+.liquid-dock__tab:active {
+  transform: scale(0.94);
+}
+
+.liquid-dock__tab:focus-visible {
+  outline: 2px solid var(--brand-neon);
+  outline-offset: -2px;
+}
+
+.liquid-dock__label {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .liquid-dock__tab:hover:not([aria-current="page"]) {
+    color: var(--txt);
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .liquid-dock {
+    background: var(--card-solid);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-dock {
+    background: var(--card-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-dock,
+  .liquid-dock__lens,
+  .liquid-dock__tab {
+    transition-duration: 0.01ms !important;
+  }
+
+  .liquid-dock.is-pressed,
+  .liquid-dock__tab:active {
+    transform: none;
+  }
 }
 
 .hover-action:hover {
   color: var(--brand-hover) !important;
 }
 
-.bottom-nav button:active {
-  background: var(--brand-soft);
+/* ---------- Welcome header (Eitaa profile with graceful fallback) ---------- */
+.welcome-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.welcome-avatar {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  padding: 2.5px;
+  border-radius: 50%;
+  background: conic-gradient(from 140deg, #ff3d6e, #ff7a1a, #ffc061, #ff3d6e);
+  box-shadow: 0 8px 20px -10px rgba(255, 90, 60, 0.7);
+}
+
+.welcome-avatar__media {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 2px solid var(--card-solid);
+  border-radius: 50%;
+  background: var(--card-solid);
+  color: var(--brand);
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1;
+  object-fit: cover;
+}
+
+.welcome-online {
+  position: absolute;
+  left: 1px;
+  bottom: 1px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2.5px solid var(--card-solid);
+  background: #22c55e;
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.7);
+}
+
+.welcome-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.welcome-hi {
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.welcome-name {
+  color: var(--txt);
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 /* ---------- 2026 social & ritual modules ---------- */

@@ -43,7 +43,7 @@ export function activityLabel(kind: string, meta: Record<string, unknown> | null
     case 'claim_created':
       return label ? `${label} را برداشت` : `تعهد ${pledged} ${unit} ثبت کرد`;
     case 'claim_done':
-      return label ? `${label} را تایید کرد` : `${done} عدد را تایید کرد`;
+      return label ? `${label} را تأیید کرد` : `${done} عدد را تأیید کرد`;
     case 'claim_released':
       return label ? `${label} را رها کرد` : 'سهم خود را رها کرد';
     case 'claim_reverted':

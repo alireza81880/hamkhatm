@@ -59,6 +59,46 @@ export function getWebApp(): EitaaWebApp | null {
   return window.Eitaa?.WebApp ?? window.Telegram?.WebApp ?? null;
 }
 
+export interface EitaaProfile {
+  id: number;
+  first_name: string;
+  last_name: string;
+  username: string;
+  photo_url: string;
+  allows_write: boolean;
+}
+
+/**
+ * Reads the profile Eitaa passes in `initDataUnsafe.user`.
+ * Returns null when the SDK is absent or didn't share a usable profile.
+ */
+export function getEitaaProfile(): EitaaProfile | null {
+  const u = getWebApp()?.initDataUnsafe?.user;
+  if (!u || !Number.isInteger(Number(u.id)) || !String(u.first_name ?? '').trim()) return null;
+  return {
+    id: Number(u.id),
+    first_name: String(u.first_name).trim(),
+    last_name: String(u.last_name ?? '').trim(),
+    username: String(u.username ?? '').trim(),
+    photo_url: String(u.photo_url ?? '').trim(),
+    allows_write: Boolean(u.allows_write_to_pm)
+  };
+}
+
+/** Fills empty profile fields from the SDK without overwriting values from the server. */
+export function mergeProfile<T extends EitaaProfile>(server: T, sdk: EitaaProfile | null): T {
+  if (!sdk) return server;
+  return {
+    ...server,
+    id: server.id || sdk.id,
+    first_name: server.first_name?.trim() || sdk.first_name,
+    last_name: server.last_name?.trim() || sdk.last_name,
+    username: server.username?.trim() || sdk.username,
+    photo_url: server.photo_url?.trim() || sdk.photo_url,
+    allows_write: server.allows_write || sdk.allows_write
+  };
+}
+
 export function initWebApp() {
   const wa = getWebApp();
   if (!wa) return;

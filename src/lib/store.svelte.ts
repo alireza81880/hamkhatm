@@ -25,6 +25,8 @@ const THEME_KEY = 'hamkhatm_theme';
 
 class AppStore {
   user = $state<User | null>(null);
+  /** Where the signed-in profile came from: Eitaa initData, or the local fallback. */
+  profileSource = $state<'eitaa' | 'fallback'>('fallback');
   authState = $state<'loading' | 'ready'>('loading');
   templates = $state<Template[]>([]);
   routeStack = $state<Route[]>([{ name: 'home' }]);
@@ -48,7 +50,9 @@ class AppStore {
         return;
       }
     } catch { /* ignore */ }
-    this.applyTheme('light');
+    // No saved preference yet: keep the scheme Eitaa's SDK reported (initWebApp), else light.
+    const current = document.documentElement.getAttribute('data-theme');
+    this.applyTheme(current === 'dark' ? 'dark' : 'light');
   }
 
   toggleTheme() {
@@ -60,7 +64,7 @@ class AppStore {
     this.theme = mode;
     document.documentElement.setAttribute('data-theme', mode);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', mode === 'dark' ? '#070d0b' : '#eef4f0');
+    if (meta) meta.setAttribute('content', mode === 'dark' ? '#070d0b' : '#fbf7f2');
     try {
       localStorage.setItem(THEME_KEY, mode);
     } catch { /* ignore */ }

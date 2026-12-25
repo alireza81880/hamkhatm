@@ -1,10 +1,11 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import { api, type ApiError, type ZikrRoom } from '../lib/api';
+  import { api, type ZikrRoom } from '../lib/api';
   import { store } from '../lib/store.svelte';
   import { formatFaNumber } from '../lib/format';
+  import { errorText } from '../lib/errors';
   import { toFaDigits, countdownLabel } from '../../shared/temporal';
-  import { hapticImpact, hapticNotify } from '../lib/eitaa';
+  import { hapticImpact, hapticNotify, confirmNative } from '../lib/eitaa';
   import Icon from './Icon.svelte';
 
   interface Props {
@@ -68,7 +69,7 @@
       }
     } catch (err) {
       hapticNotify('error');
-      store.toast((err as ApiError).message || 'خطا در ثبت ذکر', 'err');
+      store.toast(errorText(err, 'ذکر ثبت نشد. اتصال را بررسی کنید و دوباره تلاش کنید.'), 'err');
       await refresh();
     } finally {
       busy = false;
@@ -77,15 +78,17 @@
 
   async function endRoom() {
     if (busy || !isOwner) return;
+    const ok = await confirmNative(`اتاق ذکر «${snapshot.title}» بسته شود؟ شمارش بعد از بستن متوقف می‌شود.`);
+    if (!ok) return;
     busy = true;
     try {
       const fresh = await api.endZikrRoom(snapshot.id);
       snapshot = fresh;
       onchange?.(fresh);
       hapticNotify('success');
-      store.toast('اتاق ذکر به پایان رسید', 'info');
+      store.toast('اتاق ذکر بسته شد', 'info');
     } catch (err) {
-      store.toast((err as ApiError).message || 'خطا در پایان اتاق', 'err');
+      store.toast(errorText(err, 'اتاق ذکر بسته نشد. اتصال را بررسی کنید و دوباره تلاش کنید.'), 'err');
     } finally {
       busy = false;
     }
@@ -188,7 +191,7 @@
 
   {#if isOwner && snapshot.phase !== 'ended'}
     <button type="button" class="ghost-btn w-full !min-h-9 text-xs" disabled={busy} onclick={endRoom}>
-      پایان دادن به اتاق ذکر
+      پایان اتاق ذکر
     </button>
   {/if}
 </section>

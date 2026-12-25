@@ -20,9 +20,9 @@
       const ok = await requestWriteAccess();
       if (ok) {
         if (store.user) store.user = { ...store.user, allows_write: true };
-        store.toast('دسترسی ارسال پیام فعال شد 🌿', 'ok');
+        store.toast('اجازهٔ ارسال پیام فعال شد', 'ok');
       } else {
-        store.toast('دسترسی پیام داده نشد', 'info');
+        store.toast('اجازهٔ ارسال پیام داده نشد؛ بعداً دوباره تلاش کنید.', 'info');
       }
     } finally {
       asking = false;
@@ -83,7 +83,7 @@
       </div>
       <div class="flex gap-2">
         <button type="button" class="ghost-btn flex-1 text-xs" onclick={resetDemo}>
-          پاک کردن داده‌های محلی
+          پاک کردن داده‌ها
         </button>
         <a href="/?proto=1" class="ghost-btn flex-1 text-xs no-underline">
           مقایسه طرح‌ها

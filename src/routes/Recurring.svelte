@@ -2,7 +2,6 @@
   import { onMount } from 'svelte';
   import {
     api,
-    type ApiError,
     type Occasion,
     type RecurrenceFrequency,
     type RecurringKhatm,
@@ -10,6 +9,7 @@
   } from '../lib/api';
   import { store } from '../lib/store.svelte';
   import { formatFaNumber } from '../lib/format';
+  import { errorText } from '../lib/errors';
   import { formatJalaliWithTime, countdownLabel, RECURRENCE_LABELS, FA_DIGITS } from '../../shared/temporal';
   import { hapticNotify, confirmNative } from '../lib/eitaa';
   import Icon from '../components/Icon.svelte';
@@ -42,8 +42,8 @@
       items = rec;
       templates = tpls;
       if (tpls.length > 0 && !tpls.some((t) => t.id === templateId)) templateId = tpls[0].id;
-    } catch {
-      store.toast('خطا در بارگذاری ختم‌های تکرارشونده', 'err');
+    } catch (err) {
+      store.toast(errorText(err, 'ختم‌های تکرارشونده بارگذاری نشدند. اتصال را بررسی کنید و دوباره تلاش کنید.'), 'err');
     } finally {
       loading = false;
     }
@@ -95,7 +95,7 @@
     if (submitting) return;
     errorMsg = '';
     if (title.trim().length < 3) {
-      errorMsg = 'عنوان باید حداقل ۳ کاراکتر باشد.';
+      errorMsg = 'عنوان را با حداقل ۳ کاراکتر بنویسید.';
       return;
     }
     submitting = true;
@@ -112,13 +112,13 @@
         is_public: isPublic
       });
       hapticNotify('success');
-      store.toast(`یادآور تکرارشونده ثبت شد (${RECURRENCE_LABELS[frequency]})`, 'ok');
+      store.toast(`ختم تکرارشونده ثبت شد (${RECURRENCE_LABELS[frequency]})`, 'ok');
       title = '';
       niyat = '';
       await loadAll();
     } catch (err) {
       hapticNotify('error');
-      errorMsg = (err as ApiError).message || 'خطا در ثبت ختم تکرارشونده';
+      errorMsg = errorText(err, 'ختم تکرارشونده ثبت نشد. اتصال را بررسی کنید و دوباره تلاش کنید.');
     } finally {
       submitting = false;
     }
@@ -132,14 +132,14 @@
       items = items.map((it) => (it.id === item.id ? { ...it, enabled: res.enabled, next_run_at: res.next_run_at } : it));
       store.toast(res.enabled ? 'ختم تکرارشونده فعال شد' : 'ختم تکرارشونده متوقف شد', 'ok');
     } catch (err) {
-      store.toast((err as ApiError).message || 'خطا در تغییر وضعیت', 'err');
+      store.toast(errorText(err, 'وضعیت ختم تکرارشونده تغییر نکرد. دوباره تلاش کنید.'), 'err');
     } finally {
       busyId = null;
     }
   }
 
   async function removeItem(item: RecurringKhatm) {
-    const ok = await confirmNative(`«${item.title}» از فهرست تکرارشونده‌ها حذف شود؟`);
+    const ok = await confirmNative(`ختم تکرارشوندهٔ «${item.title}» حذف شود؟ دیگر به‌صورت خودکار ساخته نمی‌شود.`);
     if (!ok) return;
     busyId = item.id;
     try {
@@ -147,7 +147,7 @@
       items = items.filter((it) => it.id !== item.id);
       store.toast('ختم تکرارشونده حذف شد', 'info');
     } catch (err) {
-      store.toast((err as ApiError).message || 'خطا در حذف', 'err');
+      store.toast(errorText(err, 'حذف انجام نشد. دوباره تلاش کنید.'), 'err');
     } finally {
       busyId = null;
     }
@@ -166,7 +166,7 @@
     </button>
     <div>
       <h1 class="page-title">ختم‌های تکرارشونده</h1>
-      <p class="text-xs mt-0.5" style="color: var(--mut);">مناسبت‌ها را از دست ندهید؛ Cron خودش ختم را می‌سازد.</p>
+      <p class="text-xs mt-0.5" style="color: var(--mut);">مناسبت‌ها را از دست ندهید؛ هم‌نوا در زمان مقرر ختم را خودکار می‌سازد.</p>
     </div>
   </header>
 
@@ -180,7 +180,7 @@
     <section class="space-y-2.5">
       <h2 class="text-sm font-extrabold m-0">مناسبت‌های پیش‌رو</h2>
       {#if occasions.length === 0}
-        <div class="card-surface p-4 text-xs" style="color: var(--mut);">مناسبتی در روزهای آینده یافت نشد.</div>
+        <div class="card-surface p-4 text-xs text-center" style="color: var(--mut);">مناسبت پیش‌رویی در این روزها نیست.</div>
       {:else}
         <div class="space-y-2">
           {#each occasions.slice(0, 5) as occ (occ.key)}
@@ -210,7 +210,7 @@
                     onclick={() => pickOccasion(occ, true)}
                   >
                     <Icon name="calendar" size={13} />
-                    یادآور تکرارشونده
+                    ختم تکرارشونده
                   </button>
                 </div>
               </div>
@@ -241,7 +241,7 @@
 
         <div>
           <label class="block text-xs font-bold mb-1.5" for="rec-title">عنوان ختم</label>
-          <input id="rec-title" class="input-field" maxlength="80" bind:value={title} placeholder="مثلاً: ختم صلوات خانوادگی شب جمعه" required />
+          <input id="rec-title" class="input-field" maxlength="80" bind:value={title} placeholder="مثلاً: ختم صلوات شب جمعه" required />
         </div>
 
         <div>
@@ -279,7 +279,7 @@
 
         <button type="submit" class="ember-btn w-full fox-glow" disabled={submitting}>
           <Icon name="calendar" size={17} />
-          {submitting ? 'در حال ثبت...' : 'فعال‌سازی ختم تکرارشونده'}
+          {submitting ? 'در حال ثبت…' : 'فعال‌سازی ختم تکرارشونده'}
         </button>
       </form>
     </section>
@@ -287,13 +287,13 @@
     <!-- My recurring list -->
     <section class="space-y-2.5">
       <div class="flex items-center justify-between">
-        <h2 class="text-sm font-extrabold m-0">یادآورهای من</h2>
+        <h2 class="text-sm font-extrabold m-0">ختم‌های تکرارشوندهٔ من</h2>
         <span class="pill pill-mut">{toFa(items.length)} مورد</span>
       </div>
 
       {#if items.length === 0}
         <div class="card-surface p-5 text-center text-xs" style="color: var(--mut);">
-          هنوز ختم تکرارشونده‌ای نساخته‌اید.
+          هنوز ختم تکرارشونده‌ای نساخته‌اید؛ از فرم بالا یکی بسازید تا در زمان مقرر خودکار آماده شود.
         </div>
       {:else}
         <div class="list-group">
@@ -328,7 +328,7 @@
                   اجرای بعدی: <strong style="color: var(--txt);">{formatJalaliWithTime(item.next_run_at)}</strong>
                   • {countdownLabel(item.next_run_at)}
                 {:else}
-                  این یادآور متوقف است.
+                  این ختم تکرارشونده متوقف است.
                 {/if}
                 {#if item.last_run_at}
                   <div>آخرین اجرا: {formatJalaliWithTime(item.last_run_at)}</div>

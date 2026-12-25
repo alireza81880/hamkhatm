@@ -7,6 +7,7 @@
   import Icon from '../components/Icon.svelte';
   import BrandMark from '../components/BrandMark.svelte';
   import MiniRing from '../components/MiniRing.svelte';
+  import WelcomeHeader from '../components/WelcomeHeader.svelte';
 
   let loading = $state(true);
   let stats = $state<PublicStats | null>(null);
@@ -18,8 +19,8 @@
   const nextOccasion = $derived(occasions[0] ?? null);
 
   const tools = [
-    { key: 'tasbih', label: 'تسبیح هپتیک', icon: 'beads', hint: 'شمارش با لرزش' },
-    { key: 'recap', label: 'مرور معنوی', icon: 'scroll', hint: 'کارنامهٔ من' },
+    { key: 'tasbih', label: 'تسبیح', icon: 'beads', hint: 'شمارش با لرزش' },
+    { key: 'recap', label: 'کارنامهٔ معنوی', icon: 'scroll', hint: 'مرور اعمال' },
     { key: 'memorials', label: 'یادبودها', icon: 'candle', hint: 'سالگرد عزیزان' },
     { key: 'recurring', label: 'تکرارشونده', icon: 'calendar', hint: 'هر شب جمعه' }
   ] as const;
@@ -81,12 +82,12 @@
 
   <!-- Foxhole-inspired Editorial Hero -->
   <section class="card-surface p-5 sm:p-6">
-    <span class="pill pill-fox mb-3">سلام {store.user?.first_name ?? 'دوست گرامی'}</span>
+    <WelcomeHeader />
     <h2 class="text-xl font-extrabold leading-snug m-0">
-      ختم‌های جمعی را منظم بسازید و لحظه‌ای تکمیل کنید.
+      ختم‌های جمعی را زنده برگزار کنید.
     </h2>
     <p class="text-sm mt-2 leading-relaxed m-0" style="color: var(--mut);">
-      برای قرآن (بر حسب جزء)، صلوات یا هر ذکر جمعی لینک بسازید، در اکسپلور منتشر کنید و بگذارید همه با یک تپ سهم خود را تایید کنند.
+      برای قرآن، صلوات یا ذکر جمعی لینک بسازید. ختم را در اکسپلور منتشر کنید تا همراهان سهم خود را بردارند.
     </p>
     <div class="mt-5 flex gap-2.5">
       <button type="button" class="ember-btn flex-1 fox-glow" onclick={() => store.goTab('templates')}>
@@ -173,7 +174,7 @@
       </div>
       <div class="stat-cell text-center">
         <div class="text-2xl font-extrabold tabular-nums" style="color: var(--txt);">{formatFaNumber(stats.contributions)}</div>
-        <div class="text-[11px] font-medium mt-0.5" style="color: var(--mut);">سهم تاییدشده</div>
+        <div class="text-[11px] font-medium mt-0.5" style="color: var(--mut);">سهم تأییدشده</div>
       </div>
     </section>
   {/if}
@@ -187,7 +188,7 @@
     {#if activeClaims.length > 0}
       <section class="space-y-2.5">
         <div class="flex items-center justify-between">
-          <h3 class="text-sm font-extrabold">سهم‌های در انتظار تایید شما</h3>
+          <h3 class="text-sm font-extrabold">سهم‌های در انتظار تأیید</h3>
           <button
             type="button"
             class="hover-action text-xs font-semibold bg-transparent border-0 cursor-pointer"
@@ -233,7 +234,7 @@
           </div>
           <div>
             <p class="font-bold text-sm">هنوز ختمی نساخته‌اید</p>
-            <p class="text-xs mt-1" style="color: var(--mut);">از یک قالب آماده شروع کنید یا به اکسپلور سر بزنید.</p>
+            <p class="text-xs mt-1" style="color: var(--mut);">از یک قالب آماده شروع کنید یا ختم‌های عمومی را در اکسپلور ببینید.</p>
           </div>
           <button type="button" class="ember-btn" onclick={() => store.goTab('templates')}>
             <Icon name="plus" size={18} />

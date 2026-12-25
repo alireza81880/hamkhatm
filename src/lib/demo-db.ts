@@ -889,7 +889,7 @@ const demo = {
       id: randId('z_', 10),
       khatm_id: khatmId,
       title: payload.title.trim().slice(0, 60),
-      unit: k.unit || 'ذکر',
+      unit: k.type === 'count' ? k.unit || 'ذکر' : 'ذکر',
       target_count: Math.max(1, Number(payload.target_count ?? 100)),
       starts_at: startsAt,
       ends_at: startsAt + Math.max(5, Number(payload.duration_min ?? 60)) * 60,

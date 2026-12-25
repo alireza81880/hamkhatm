@@ -3,6 +3,7 @@
   import { api, type Template } from '../lib/api';
   import { store } from '../lib/store.svelte';
   import { formatFaNumber } from '../lib/format';
+  import { errorText } from '../lib/errors';
   import Icon from '../components/Icon.svelte';
 
   let loading = $state(true);
@@ -18,8 +19,8 @@
       const data = await api.getTemplates();
       store.templates = data;
       items = data;
-    } catch {
-      store.toast('خطا در دریافت قالب‌ها', 'err');
+    } catch (err) {
+      store.toast(errorText(err, 'قالب‌ها بارگذاری نشدند. اتصال را بررسی کنید و دوباره تلاش کنید.'), 'err');
     } finally {
       loading = false;
     }
@@ -35,7 +36,7 @@
 <div class="space-y-4">
   <header class="pt-2">
     <h1 class="page-title">انتخاب قالب ختم</h1>
-    <p class="text-xs mt-1" style="color: var(--mut);">یکی از قالب‌های آماده را انتخاب کنید تا هدف جمعی را بسازید.</p>
+    <p class="text-xs mt-1" style="color: var(--mut);">یک قالب آماده انتخاب کنید تا هدف جمعی را بسازید.</p>
   </header>
 
   {#if loading}
