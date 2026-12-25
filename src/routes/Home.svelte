@@ -44,24 +44,14 @@
       </h1>
       <p class="text-xs mt-0.5" style="color: var(--mut);">ختمِ گروهی، شفاف و بدون شلوغی</p>
     </div>
-    <div class="flex items-center gap-2">
-      <button
-        type="button"
-        class="ghost-btn !min-h-10 !w-10 !p-0"
-        aria-label={store.theme === 'dark' ? 'حالت روشن' : 'حالت تاریک'}
-        onclick={() => store.toggleTheme()}
-      >
-        <Icon name={store.theme === 'dark' ? 'sun' : 'moon'} size={18} />
-      </button>
-      <button
-        type="button"
-        class="ghost-btn !min-h-10 !w-10 !p-0"
-        aria-label="تنظیمات"
-        onclick={() => store.navigate({ name: 'settings' })}
-      >
-        <Icon name="settings" size={18} />
-      </button>
-    </div>
+    <button
+      type="button"
+      class="ghost-btn !min-h-10 !w-10 !p-0"
+      aria-label="تنظیمات"
+      onclick={() => store.navigate({ name: 'settings' })}
+    >
+      <Icon name="settings" size={18} />
+    </button>
   </header>
 
   <!-- Foxhole-inspired Editorial Hero -->

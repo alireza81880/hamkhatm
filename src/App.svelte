@@ -78,6 +78,12 @@
   );
 </script>
 
+<div class="aurora-bg" aria-hidden="true">
+  <span class="aurora-blob aurora-b1"></span>
+  <span class="aurora-blob aurora-b2"></span>
+  <span class="aurora-dots"></span>
+</div>
+
 {#if isProto}
   <HeroCardPicker />
 {:else}

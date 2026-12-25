@@ -1,55 +1,34 @@
 @import "tailwindcss";
 
-/* Foxhole-inspired Light Theme (default baseline) */
-:root,
-:root[data-theme="light"] {
-  --bg: #FAF9F6;
-  --bg2: #F1EFEA;
-  --card: #FFFFFF;
-  --card-hover: #F7F5F0;
-  --line: #E2DFD7;
-  --line-strong: #C9C4B8;
+/* Foxhole Light Aurora — inspired by Foxhole VPN + user's personal site gradient/glass craft */
+:root {
+  color-scheme: light;
+  --bg: #F6F4F0;
+  --bg2: #EFECE6;
+  --card: rgba(255, 255, 255, 0.82);
+  --card-solid: #FFFFFF;
+  --card-hover: rgba(255, 255, 255, 0.96);
+  --line: rgba(20, 22, 26, 0.08);
+  --line-strong: rgba(232, 93, 4, 0.28);
   --fox: #E85D04;
-  --fox2: #F48C06;
+  --fox2: #FF922B;
+  --fox3: #FF6B1A;
   --fox-soft: rgba(232, 93, 4, 0.10);
   --fox-ink: #FFFFFF;
-  --ember: linear-gradient(135deg, #F4701C 0%, #D94E00 100%);
+  --ember: linear-gradient(135deg, #FF7A29 0%, #E85D04 55%, #C94600 100%);
   --ok: #059669;
   --ok-soft: rgba(5, 150, 105, 0.11);
   --warn: #D97706;
   --err: #DC2626;
-  --err-soft: rgba(220, 38, 38, 0.10);
+  --err-soft: rgba(220, 38, 38, 0.09);
   --txt: #14161A;
-  --mut: #5F6672;
+  --mut: #5A616E;
   --safe-bottom: 16px;
   --safe-top: 0px;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --shadow-card: 0 1px 2px rgba(20, 22, 26, 0.04);
-  --shadow-cta: 0 6px 18px rgba(232, 93, 4, 0.22);
-}
-
-/* Foxhole Tactical Dark Theme */
-:root[data-theme="dark"] {
-  --bg: #0B0D11;
-  --bg2: #12161D;
-  --card: #151A22;
-  --card-hover: #1B222C;
-  --line: #242C38;
-  --line-strong: #364152;
-  --fox: #FF7A29;
-  --fox2: #FFA05C;
-  --fox-soft: rgba(255, 122, 41, 0.15);
-  --fox-ink: #0B0D11;
-  --ember: linear-gradient(135deg, #FF8A3D 0%, #FF5E2B 100%);
-  --ok: #34D399;
-  --ok-soft: rgba(52, 211, 153, 0.14);
-  --warn: #FBBF24;
-  --err: #F87171;
-  --err-soft: rgba(248, 113, 113, 0.14);
-  --txt: #F2F4F7;
-  --mut: #94A0B2;
-  --shadow-card: none;
-  --shadow-cta: 0 0 24px rgba(255, 122, 41, 0.26);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --shadow-card: 0 1px 2px rgba(20, 22, 26, 0.04), 0 8px 24px -16px rgba(20, 22, 26, 0.10);
+  --shadow-hover: 0 16px 36px -18px rgba(232, 93, 4, 0.26), 0 0 0 1px rgba(232, 93, 4, 0.24);
+  --shadow-cta: 0 10px 24px -8px rgba(232, 93, 4, 0.45);
 }
 
 * {
@@ -71,13 +50,71 @@ html, body {
   min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition: background-color 180ms ease, color 180ms ease;
 }
 
 button, input, textarea, select {
   font-family: "Vazirmatn", inherit;
 }
 
+/* ---------- Ambient Aurora Backdrop (inspired by alireza81880.github.io) ---------- */
+.aurora-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 640px at 12% -8%, rgba(255, 146, 43, 0.22) 0%, transparent 62%),
+    radial-gradient(800px 600px at 92% 108%, rgba(16, 185, 129, 0.14) 0%, transparent 60%),
+    radial-gradient(640px 460px at 50% 45%, rgba(255, 107, 26, 0.06) 0%, transparent 65%),
+    var(--bg);
+}
+
+.aurora-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  will-change: transform;
+}
+
+.aurora-b1 {
+  width: 52vmax;
+  height: 52vmax;
+  top: -22vmax;
+  inset-inline-start: -14vmax;
+  opacity: 0.42;
+  background: radial-gradient(circle, #FF922B, transparent 65%);
+  animation: aurora-drift-1 26s ease-in-out infinite alternate;
+}
+
+.aurora-b2 {
+  width: 48vmax;
+  height: 48vmax;
+  bottom: -24vmax;
+  inset-inline-end: -14vmax;
+  opacity: 0.26;
+  background: radial-gradient(circle, #34D399, transparent 65%);
+  animation: aurora-drift-2 32s ease-in-out infinite alternate;
+}
+
+.aurora-dots {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(20, 22, 26, 0.075) 1px, transparent 1.25px);
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 60% at 50% 20%, #000 18%, transparent 78%);
+  mask-image: radial-gradient(ellipse 75% 60% at 50% 20%, #000 18%, transparent 78%);
+}
+
+@keyframes aurora-drift-1 {
+  to { transform: translate(8vmax, 6vmax) scale(1.1); }
+}
+
+@keyframes aurora-drift-2 {
+  to { transform: translate(-7vmax, -6vmax) scale(1.06); }
+}
+
+/* ---------- Core surfaces & hover gradient glow ---------- */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -86,7 +123,63 @@ button, input, textarea, select {
   box-shadow: var(--shadow-cta);
 }
 
+.card-surface {
+  position: relative;
+  overflow: hidden;
+  background: var(--card);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
+}
+
+.card-interactive {
+  transition:
+    transform 220ms var(--ease-out),
+    border-color 220ms ease,
+    background-color 220ms ease,
+    box-shadow 260ms var(--ease-out);
+}
+
+.card-interactive::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(420px 180px at 85% 0%, rgba(255, 146, 43, 0.22), transparent 65%),
+    linear-gradient(125deg, rgba(255, 122, 41, 0.12), rgba(16, 185, 129, 0.06));
+  transition: opacity 280ms var(--ease-out);
+}
+
+.card-interactive > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-interactive:hover {
+    background: var(--card-hover);
+    border-color: var(--line-strong);
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-2px);
+  }
+  .card-interactive:hover::before {
+    opacity: 1;
+  }
+}
+
+.card-interactive:active {
+  transform: scale(0.985);
+}
+
+/* ---------- Buttons with gradient hover sheen ---------- */
 .ember-btn {
+  position: relative;
+  overflow: hidden;
   background: var(--ember);
   color: var(--fox-ink);
   font-weight: 700;
@@ -97,9 +190,28 @@ button, input, textarea, select {
   justify-content: center;
   gap: 8px;
   padding: 0 18px;
-  transition: transform 140ms var(--ease-out), opacity 140ms ease, box-shadow 140ms ease;
+  transition: transform 180ms var(--ease-out), box-shadow 220ms var(--ease-out), opacity 140ms ease;
   cursor: pointer;
   border: none;
+}
+
+.ember-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.28) 50%, transparent 75%);
+  transform: translateX(-110%);
+  transition: transform 520ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ember-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 14px 30px -10px rgba(232, 93, 4, 0.55);
+  }
+  .ember-btn:hover:not(:disabled)::after {
+    transform: translateX(110%);
+  }
 }
 
 .ember-btn:active:not(:disabled) {
@@ -111,33 +223,15 @@ button, input, textarea, select {
   cursor: not-allowed;
 }
 
-.card-surface {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  box-shadow: var(--shadow-card);
-}
-
-.card-interactive {
-  transition: transform 160ms var(--ease-out), border-color 160ms ease, background-color 160ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .card-interactive:hover {
-    background: var(--card-hover);
-    border-color: var(--line-strong);
-  }
-}
-
-.card-interactive:active {
-  transform: scale(0.985);
-}
-
 .ghost-btn {
+  position: relative;
+  overflow: hidden;
   background: var(--card);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   color: var(--txt);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 13px;
   min-height: 42px;
   padding: 0 14px;
   display: inline-flex;
@@ -146,20 +240,34 @@ button, input, textarea, select {
   gap: 6px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 140ms ease, border-color 140ms ease, transform 140ms var(--ease-out);
+  transition:
+    background 200ms ease,
+    border-color 200ms ease,
+    box-shadow 220ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ghost-btn:hover {
+    background: linear-gradient(135deg, rgba(255, 146, 43, 0.12), rgba(255, 255, 255, 0.96));
+    border-color: var(--line-strong);
+    box-shadow: 0 8px 20px -12px rgba(232, 93, 4, 0.35);
+    transform: translateY(-1px);
+  }
 }
 
 .ghost-btn:active {
   transform: scale(0.97);
-  background: var(--card-hover);
 }
 
 .ok-btn {
-  background: var(--ok);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
   color: #FFFFFF;
   font-weight: 700;
-  border-radius: 12px;
-  min-height: 44px;
+  border-radius: 14px;
+  min-height: 46px;
   padding: 0 16px;
   display: inline-flex;
   align-items: center;
@@ -167,7 +275,15 @@ button, input, textarea, select {
   gap: 6px;
   border: none;
   cursor: pointer;
-  transition: transform 140ms var(--ease-out), opacity 140ms ease;
+  box-shadow: 0 8px 20px -10px rgba(5, 150, 105, 0.45);
+  transition: transform 160ms var(--ease-out), box-shadow 220ms var(--ease-out), opacity 140ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ok-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 26px -10px rgba(5, 150, 105, 0.55);
+  }
 }
 
 .ok-btn:active:not(:disabled) {
@@ -187,17 +303,19 @@ button, input, textarea, select {
 }
 
 .pill-fox {
-  background: var(--fox-soft);
+  background: linear-gradient(135deg, rgba(255, 146, 43, 0.16), rgba(232, 93, 4, 0.10));
   color: var(--fox);
+  border: 1px solid rgba(232, 93, 4, 0.16);
 }
 
 .pill-ok {
-  background: var(--ok-soft);
+  background: linear-gradient(135deg, rgba(52, 211, 153, 0.18), rgba(5, 150, 105, 0.10));
   color: var(--ok);
+  border: 1px solid rgba(5, 150, 105, 0.18);
 }
 
 .pill-mut {
-  background: var(--bg2);
+  background: rgba(255, 255, 255, 0.72);
   color: var(--mut);
   border: 1px solid var(--line);
 }
@@ -209,26 +327,49 @@ button, input, textarea, select {
 
 .input-field {
   width: 100%;
-  background: var(--bg);
+  background: rgba(255, 255, 255, 0.85);
   border: 1px solid var(--line);
   color: var(--txt);
-  border-radius: 12px;
+  border-radius: 13px;
   padding: 11px 14px;
   font-size: 14.5px;
   outline: none;
-  transition: border-color 150ms ease, background-color 150ms ease;
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
 }
 
 .input-field:focus {
   border-color: var(--fox);
-  background: var(--card);
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(232, 93, 4, 0.12);
+}
+
+.slot-tile {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 160ms var(--ease-out),
+    background 200ms ease,
+    border-color 200ms ease,
+    box-shadow 220ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .slot-tile:hover:not(:disabled) {
+    transform: translateY(-2px);
+    border-color: var(--fox) !important;
+    box-shadow: 0 10px 20px -12px rgba(232, 93, 4, 0.40);
+  }
+}
+
+.slot-tile:active:not(:disabled) {
+  transform: scale(0.94);
 }
 
 .skeleton {
-  background: linear-gradient(90deg, var(--bg2) 25%, var(--card-hover) 50%, var(--bg2) 75%);
+  background: linear-gradient(90deg, rgba(20, 22, 26, 0.04) 25%, rgba(255, 146, 43, 0.10) 50%, rgba(20, 22, 26, 0.04) 75%);
   background-size: 200% 100%;
-  animation: shimmer 1.2s infinite ease-in-out;
-  border-radius: 12px;
+  animation: shimmer 1.25s infinite ease-in-out;
+  border-radius: 14px;
 }
 
 @keyframes shimmer {
@@ -237,25 +378,13 @@ button, input, textarea, select {
 }
 
 @keyframes enter-up {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes pop-in {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
 }
 
 @keyframes confetti-fall {
@@ -264,24 +393,16 @@ button, input, textarea, select {
 }
 
 .anim-enter {
-  animation: enter-up 220ms var(--ease-out) both;
+  animation: enter-up 240ms var(--ease-out) both;
 }
 
 .anim-stagger {
-  animation: enter-up 220ms var(--ease-out) both;
-  animation-delay: calc(var(--i, 0) * 32ms);
+  animation: enter-up 240ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 35ms);
 }
 
 .anim-pop {
-  animation: pop-in 200ms var(--ease-out) both;
-}
-
-.slot-tile {
-  transition: transform 140ms var(--ease-out), background-color 160ms ease, border-color 160ms ease;
-}
-
-.slot-tile:active:not(:disabled) {
-  transform: scale(0.94);
+  animation: pop-in 220ms var(--ease-out) both;
 }
 
 .confetti-dot {
@@ -302,7 +423,7 @@ button, input, textarea, select {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeleton, .confetti-dot, .anim-enter, .anim-stagger, .anim-pop {
+  .aurora-blob, .skeleton, .confetti-dot, .anim-enter, .anim-stagger, .anim-pop {
     animation: none !important;
   }
   * {

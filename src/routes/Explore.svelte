@@ -46,19 +46,9 @@
 </script>
 
 <div class="space-y-4 anim-enter">
-  <header class="pt-3 flex items-start justify-between gap-2">
-    <div>
-      <h1 class="text-2xl font-extrabold tracking-tight">اکسپلور ختم‌ها</h1>
-      <p class="text-xs mt-0.5" style="color: var(--mut);">ختم‌های عمومی که منتظر همراهی و تکمیل هستند</p>
-    </div>
-    <button
-      type="button"
-      class="ghost-btn !min-h-10 !w-10 !p-0 shrink-0"
-      aria-label="تغییر تم"
-      onclick={() => store.toggleTheme()}
-    >
-      <Icon name={store.theme === 'dark' ? 'sun' : 'moon'} size={18} />
-    </button>
+  <header class="pt-3">
+    <h1 class="text-2xl font-extrabold tracking-tight">اکسپلور ختم‌ها</h1>
+    <p class="text-xs mt-0.5" style="color: var(--mut);">ختم‌های عمومی که منتظر همراهی و تکمیل هستند</p>
   </header>
 
   <!-- Search -->
