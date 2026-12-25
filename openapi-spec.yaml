@@ -1,0 +1,110 @@
+openapi: 3.1.0
+info:
+  title: HamKhatm API
+  version: 1.0.0
+  description: API برنامک هم‌ختم — تک‌Worker روی Cloudflare (هم‌مبدأ با فرانت)
+servers: [{url: "https://hamkhatm.YOUR-DOMAIN.com/api/v1"}]
+security: [{bearerAuth: []}]
+tags: [auth, khatms, claims, me, reminders, misc]
+paths:
+  /auth/eitaa:
+    post:
+      tags: [auth]; security: []
+      summary: تبدیل initData امضاشده به نشست
+      requestBody: {required: true, content: {application/json: {schema: {type: object,
+        required: [initData], properties: {initData: {type: string}}}}}}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Session"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /templates:
+    get: {tags: [misc], summary: قالب‌های آماده, responses: {"200": {description: OK,
+      content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Template"}}}}}}}
+  /khatms:
+    post:
+      tags: [khatms]; summary: ساخت ختم
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/KhatmCreate"}}}}
+      responses: {"201": {description: Created, content: {application/json: {schema: {$ref: "#/components/schemas/Khatm"}}}},
+        "422": {$ref: "#/components/responses/Unprocessable"}}
+  /khatms/{id}:
+    parameters: [{$ref: "#/components/parameters/KhatmId"}]
+    get: {tags: [khatms], summary: وضعیت+پیشرفت+اسلات‌ها, responses: {"200": {description: OK,
+      content: {application/json: {schema: {$ref: "#/components/schemas/KhatmDetail"}}}}, "404": {$ref: "#/components/responses/NotFound"}}}
+    patch: {tags: [khatms], summary: ویرایش/تمدید (مالک), requestBody: {content: {application/json: {schema: {$ref: "#/components/schemas/KhatmPatch"}}}},
+      responses: {"200": {description: OK}, "403": {$ref: "#/components/responses/Forbidden"}}}
+  /khatms/{id}/close:
+    post: {tags: [khatms], summary: بستن/لغو (مالک), parameters: [{$ref: "#/components/parameters/KhatmId"}],
+      requestBody: {content: {application/json: {schema: {type: object, properties: {status: {type: string, enum: [closed, cancelled]}}}}}},
+      responses: {"200": {description: OK}, "403": {$ref: "#/components/responses/Forbidden"}}}
+  /khatms/{id}/claims:
+    post:
+      tags: [claims]; summary: برداشتن سهم (اسلات یا تعهد شمارشی)
+      parameters: [{$ref: "#/components/parameters/KhatmId"}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/ClaimCreate"}}}}
+      responses: {"201": {description: Created, content: {application/json: {schema: {$ref: "#/components/schemas/Claim"}}},
+        "409": {$ref: "#/components/responses/Conflict"}, "422": {$ref: "#/components/responses/Unprocessable"}}
+  /claims/{id}:
+    patch:
+      tags: [claims]; summary: انجام/رها/برگشت
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object,
+        required: [state], properties: {state: {type: string, enum: [done, released, active]}, done_count: {type: integer, minimum: 0}}}}}}
+      responses: {"200": {description: OK}, "403": {$ref: "#/components/responses/Forbidden"}, "409": {$ref: "#/components/responses/Conflict"}}
+  /khatms/{id}/activity:
+    get: {tags: [khatms], parameters: [{$ref: "#/components/parameters/KhatmId"}],
+      query: [{name: limit, in: query, schema: {type: integer, default: 20}}],
+      responses: {"200": {description: OK, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Activity"}}}}}}}
+  /me:
+    get: {tags: [me], responses: {"200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}}}
+  /me/claims:
+    get: {tags: [me], responses: {"200": {description: OK, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Claim"}}}}}}}
+  /me/khatms:
+    get: {tags: [me], responses: {"200": {description: OK, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Khatm"}}}}}}}
+  /reminders:
+    post: {tags: [reminders], summary: opt-in/out یادآوری, requestBody: {required: true, content: {application/json: {schema: {type: object,
+      required: [khatm_id, enabled], properties: {khatm_id: {type: string}, enabled: {type: boolean}}}}}},
+      responses: {"200": {description: OK}}}
+  /reports:
+    post: {tags: [misc], requestBody: {required: true, content: {application/json: {schema: {type: object,
+      required: [khatm_id, reason], properties: {khatm_id: {type: string}, reason: {type: string, maxLength: 500}}}}}},
+      responses: {"201": {description: Created}}}
+  /stats/public:
+    get: {tags: [misc], security: [], summary: آمار تجمیعی بی‌نام, responses: {"200": {description: OK,
+      content: {application/json: {schema: {type: object, properties: {completed: {type: integer}, active: {type: integer}, contributions: {type: integer}}}}}}}}
+  /healthz:
+    get: {tags: [misc], security: [], responses: {"200": {description: OK}}}
+components:
+  securitySchemes: {bearerAuth: {type: http, scheme: bearer}}
+  parameters:
+    KhatmId: {name: id, in: path, required: true, schema: {type: string, pattern: "^k_[a-z0-9]{10}$"}}
+  responses:
+    Unauthorized: {description: initData/session نامعتبر, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    Forbidden: {description: دسترسی غیرمالک, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    NotFound: {description: یافت نشد, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    Conflict: {description: تداخل (اسلات گرفته‌شده/سهم تکراری), content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    Unprocessable: {description: اعتبارسنجی/محتوای نامجاز, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  schemas:
+    User: {type: object, properties: {id: {type: integer}, first_name: {type: string}, last_name: {type: string},
+      username: {type: string}, photo_url: {type: string}, allows_write: {type: boolean}}}
+    Session: {type: object, properties: {token: {type: string}, expires_at: {type: integer}, user: {$ref: "#/components/schemas/User"}}}
+    Template: {type: object, properties: {id: {type: string}, type: {type: string, enum: [quran30, count, custom_slots]},
+      title: {type: string}, unit: {type: string}, target_count: {type: integer}, description: {type: string}}}
+    KhatmCreate: {type: object, required: [template_id, title], properties: {template_id: {type: string},
+      title: {type: string, minLength: 3, maxLength: 80}, niyat: {type: string, maxLength: 120},
+      description: {type: string, maxLength: 500}, deadline: {type: integer}, target_count: {type: integer, minimum: 1},
+      unit: {type: string, maxLength: 20}, parts_count: {type: integer, minimum: 2, maximum: 100}}}
+    KhatmPatch: {type: object, properties: {title: {type: string}, niyat: {type: string}, description: {type: string}, deadline: {type: integer}}}
+    Khatm: {type: object, properties: {id: {type: string}, type: {type: string}, title: {type: string}, niyat: {type: string},
+      status: {type: string, enum: [open, completed, closed, cancelled]}, owner_id: {type: integer},
+      target_count: {type: integer}, unit: {type: string}, deadline: {type: integer}, created_at: {type: integer},
+      progress: {type: number, format: float}, share_url: {type: string}}}
+    Part: {type: object, properties: {id: {type: integer}, idx: {type: integer}, label: {type: string},
+      status: {type: string, enum: [free, claimed, done]}, claimer_name: {type: string}}}
+    KhatmDetail: {allOf: [{$ref: "#/components/schemas/Khatm"}, {type: object, properties: {
+      parts: {type: array, items: {$ref: "#/components/schemas/Part"}},
+      participants: {type: integer}, done_count: {type: integer}, pledged_count: {type: integer},
+      my_claim: {$ref: "#/components/schemas/Claim"}}}]}
+    ClaimCreate: {type: object, properties: {part_id: {type: integer}, pledged: {type: integer, minimum: 1}}}
+    Claim: {type: object, properties: {id: {type: string}, khatm_id: {type: string}, part_id: {type: integer},
+      pledged: {type: integer}, done: {type: integer}, state: {type: string, enum: [active, done, released]}, created_at: {type: integer}}}
+    Activity: {type: object, properties: {kind: {type: string}, user_name: {type: string}, meta: {type: object}, created_at: {type: integer}}}
+    Error: {type: object, required: [code, message], properties: {code: {type: string}, message: {type: string}}}
