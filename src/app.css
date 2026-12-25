@@ -1,33 +1,55 @@
 @import "tailwindcss";
 
-:root {
-  --bg: #0D1117;
-  --bg2: #131A23;
-  --card: #161F2B;
-  --card-hover: #1C2736;
-  --line: #233041;
-  --fox: #FF8A3D;
-  --fox2: #FFB25E;
-  --ember: linear-gradient(135deg, #FF8A3D 0%, #FF5E3A 100%);
-  --ok: #3DDC97;
-  --warn: #FFC53D;
-  --err: #FF6B6B;
-  --txt: #E8EEF5;
-  --mut: #8CA0B3;
+/* Foxhole-inspired Light Theme (default baseline) */
+:root,
+:root[data-theme="light"] {
+  --bg: #FAF9F6;
+  --bg2: #F1EFEA;
+  --card: #FFFFFF;
+  --card-hover: #F7F5F0;
+  --line: #E2DFD7;
+  --line-strong: #C9C4B8;
+  --fox: #E85D04;
+  --fox2: #F48C06;
+  --fox-soft: rgba(232, 93, 4, 0.10);
+  --fox-ink: #FFFFFF;
+  --ember: linear-gradient(135deg, #F4701C 0%, #D94E00 100%);
+  --ok: #059669;
+  --ok-soft: rgba(5, 150, 105, 0.11);
+  --warn: #D97706;
+  --err: #DC2626;
+  --err-soft: rgba(220, 38, 38, 0.10);
+  --txt: #14161A;
+  --mut: #5F6672;
   --safe-bottom: 16px;
   --safe-top: 0px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --shadow-card: 0 1px 2px rgba(20, 22, 26, 0.04);
+  --shadow-cta: 0 6px 18px rgba(232, 93, 4, 0.22);
 }
 
-:root[data-theme="light"] {
-  --bg: #F6F8FA;
-  --bg2: #ECEFF4;
-  --card: #FFFFFF;
-  --card-hover: #F3F5F8;
-  --line: #D8E0E8;
-  --txt: #101828;
-  --mut: #5B6B7C;
+/* Foxhole Tactical Dark Theme */
+:root[data-theme="dark"] {
+  --bg: #0B0D11;
+  --bg2: #12161D;
+  --card: #151A22;
+  --card-hover: #1B222C;
+  --line: #242C38;
+  --line-strong: #364152;
+  --fox: #FF7A29;
+  --fox2: #FFA05C;
+  --fox-soft: rgba(255, 122, 41, 0.15);
+  --fox-ink: #0B0D11;
+  --ember: linear-gradient(135deg, #FF8A3D 0%, #FF5E2B 100%);
+  --ok: #34D399;
+  --ok-soft: rgba(52, 211, 153, 0.14);
+  --warn: #FBBF24;
+  --err: #F87171;
+  --err-soft: rgba(248, 113, 113, 0.14);
+  --txt: #F2F4F7;
+  --mut: #94A0B2;
+  --shadow-card: none;
+  --shadow-cta: 0 0 24px rgba(255, 122, 41, 0.26);
 }
 
 * {
@@ -40,13 +62,20 @@ html, body {
   padding: 0;
   background-color: var(--bg);
   color: var(--txt);
-  font-family: "Vazirmatn", "IRANSansX", "Tahoma", system-ui, -apple-system, sans-serif;
+  font-family: "Vazirmatn", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   direction: rtl;
   text-align: right;
   font-size: 15px;
-  line-height: 1.6;
+  line-height: 1.65;
   overflow-x: hidden;
   min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+button, input, textarea, select {
+  font-family: "Vazirmatn", inherit;
 }
 
 .tabular-nums {
@@ -54,12 +83,12 @@ html, body {
 }
 
 .fox-glow {
-  box-shadow: 0 0 24px rgba(255, 138, 61, 0.25);
+  box-shadow: var(--shadow-cta);
 }
 
 .ember-btn {
   background: var(--ember);
-  color: #0D1117;
+  color: var(--fox-ink);
   font-weight: 700;
   border-radius: 14px;
   min-height: 48px;
@@ -68,12 +97,12 @@ html, body {
   justify-content: center;
   gap: 8px;
   padding: 0 18px;
-  transition: transform 120ms cubic-bezier(.2, .8, .2, 1), opacity 120ms ease;
+  transition: transform 140ms var(--ease-out), opacity 140ms ease, box-shadow 140ms ease;
   cursor: pointer;
   border: none;
 }
 
-.ember-btn:active {
+.ember-btn:active:not(:disabled) {
   transform: scale(0.97);
 }
 
@@ -86,21 +115,38 @@ html, body {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 16px;
+  box-shadow: var(--shadow-card);
+}
+
+.card-interactive {
+  transition: transform 160ms var(--ease-out), border-color 160ms ease, background-color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-interactive:hover {
+    background: var(--card-hover);
+    border-color: var(--line-strong);
+  }
+}
+
+.card-interactive:active {
+  transform: scale(0.985);
 }
 
 .ghost-btn {
-  background: transparent;
+  background: var(--card);
   color: var(--txt);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  min-height: 44px;
+  border-radius: 12px;
+  min-height: 42px;
   padding: 0 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  font-weight: 600;
   cursor: pointer;
-  transition: background 120ms ease, transform 120ms ease;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms var(--ease-out);
 }
 
 .ghost-btn:active {
@@ -108,56 +154,78 @@ html, body {
   background: var(--card-hover);
 }
 
+.ok-btn {
+  background: var(--ok);
+  color: #FFFFFF;
+  font-weight: 700;
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: none;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out), opacity 140ms ease;
+}
+
+.ok-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
 .pill {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
-  padding: 2px 10px;
-  line-height: 1.5;
+  padding: 3px 10px;
+  line-height: 1.45;
+  white-space: nowrap;
 }
 
 .pill-fox {
-  background: rgba(255, 138, 61, 0.16);
-  color: var(--fox2);
+  background: var(--fox-soft);
+  color: var(--fox);
 }
 
 .pill-ok {
-  background: rgba(61, 220, 151, 0.16);
+  background: var(--ok-soft);
   color: var(--ok);
 }
 
 .pill-mut {
-  background: rgba(140, 160, 179, 0.16);
+  background: var(--bg2);
   color: var(--mut);
+  border: 1px solid var(--line);
 }
 
 .pill-err {
-  background: rgba(255, 107, 107, 0.16);
+  background: var(--err-soft);
   color: var(--err);
 }
 
 .input-field {
   width: 100%;
-  background: var(--bg2);
+  background: var(--bg);
   border: 1px solid var(--line);
   color: var(--txt);
   border-radius: 12px;
-  padding: 12px 14px;
-  font-size: 15px;
-  font-family: inherit;
+  padding: 11px 14px;
+  font-size: 14.5px;
   outline: none;
-  transition: border-color 150ms ease;
+  transition: border-color 150ms ease, background-color 150ms ease;
 }
 
 .input-field:focus {
   border-color: var(--fox);
+  background: var(--card);
 }
 
 .skeleton {
-  background: linear-gradient(90deg, var(--card) 25%, var(--card-hover) 50%, var(--card) 75%);
+  background: linear-gradient(90deg, var(--bg2) 25%, var(--card-hover) 50%, var(--bg2) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.2s infinite ease-in-out;
   border-radius: 12px;
@@ -168,29 +236,10 @@ html, body {
   100% { background-position: -200% 0; }
 }
 
-@keyframes confetti-fall {
-  0% {
-    transform: translateY(-20px) rotate(0deg);
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(220px) rotate(360deg);
-    opacity: 0;
-  }
-}
-
-.confetti-dot {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  animation: confetti-fall 1.8s cubic-bezier(.2, .8, .2, 1) forwards;
-}
-
 @keyframes enter-up {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -209,59 +258,42 @@ html, body {
   }
 }
 
-@keyframes wiggle {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-4px); }
-  75% { transform: translateX(4px); }
+@keyframes confetti-fall {
+  0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(220px) rotate(360deg); opacity: 0; }
 }
 
 .anim-enter {
-  animation: enter-up 240ms var(--ease-out) both;
+  animation: enter-up 220ms var(--ease-out) both;
 }
 
 .anim-stagger {
-  animation: enter-up 240ms var(--ease-out) both;
-  animation-delay: calc(var(--i, 0) * 35ms);
+  animation: enter-up 220ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 32ms);
 }
 
 .anim-pop {
-  animation: pop-in 220ms var(--ease-out) both;
-}
-
-.anim-wiggle {
-  animation: wiggle 240ms var(--ease-out);
-}
-
-.card-interactive {
-  transition: transform 160ms var(--ease-out), border-color 160ms ease, background-color 160ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .card-interactive:hover {
-    background: var(--card-hover);
-    border-color: color-mix(in srgb, var(--fox) 40%, var(--line));
-  }
-}
-
-.card-interactive:active {
-  transform: scale(0.985);
+  animation: pop-in 200ms var(--ease-out) both;
 }
 
 .slot-tile {
-  transition: transform 140ms var(--ease-out), background-color 180ms ease, border-color 180ms ease, opacity 140ms ease;
+  transition: transform 140ms var(--ease-out), background-color 160ms ease, border-color 160ms ease;
 }
 
 .slot-tile:active:not(:disabled) {
-  transform: scale(0.95);
+  transform: scale(0.94);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .skeleton, .confetti-dot, .anim-enter, .anim-stagger, .anim-pop, .anim-wiggle {
-    animation: none !important;
-  }
-  * {
-    transition-duration: 0.01ms !important;
-  }
+.confetti-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  animation: confetti-fall 1.8s var(--ease-out) forwards;
+}
+
+.safe-bottom-pad {
+  padding-bottom: calc(var(--safe-bottom) + 84px);
 }
 
 :focus-visible {
@@ -269,6 +301,11 @@ html, body {
   outline-offset: 2px;
 }
 
-.safe-bottom-pad {
-  padding-bottom: calc(var(--safe-bottom) + 76px);
+@media (prefers-reduced-motion: reduce) {
+  .skeleton, .confetti-dot, .anim-enter, .anim-stagger, .anim-pop {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
 }

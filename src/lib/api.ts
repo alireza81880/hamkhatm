@@ -64,6 +64,7 @@ export interface Khatm {
   created_at: number;
   completed_at?: number | null;
   progress: number;
+  is_public?: boolean;
   participants?: number;
   done_count?: number;
   pledged_count?: number;
@@ -141,6 +142,10 @@ export const api = {
     }),
   getStatsPublic: () => (isDemoMode ? Promise.resolve(demoDb.getStatsPublic()) : request<PublicStats>('/stats/public')),
   getTemplates: () => (isDemoMode ? Promise.resolve(demoDb.getTemplates()) : request<Template[]>('/templates')),
+  getExplore: (type = '', q = '') =>
+    isDemoMode
+      ? Promise.resolve(demoDb.getExplore(type, q))
+      : request<Khatm[]>(`/explore?type=${encodeURIComponent(type)}&q=${encodeURIComponent(q)}`),
   getMe: () => (isDemoMode ? Promise.resolve(demoDb.getMe()) : request<User>('/me')),
   getMyClaims: () => (isDemoMode ? Promise.resolve(demoDb.getMyClaims()) : request<Claim[]>('/me/claims')),
   getMyKhatms: () => (isDemoMode ? Promise.resolve(demoDb.getMyKhatms()) : request<Khatm[]>('/me/khatms')),
@@ -153,15 +158,16 @@ export const api = {
     target_count?: number;
     unit?: string;
     parts_count?: number;
+    is_public?: boolean;
   }) =>
     isDemoMode
       ? Promise.resolve(demoDb.createKhatm(payload))
       : request<Khatm>('/khatms', { method: 'POST', body: JSON.stringify(payload) }),
   getKhatm: (id: string) =>
     isDemoMode ? Promise.resolve(demoDb.getKhatm(id)) : request<KhatmDetail>(`/khatms/${encodeURIComponent(id)}`),
-  patchKhatm: (id: string, payload: { title?: string; niyat?: string; description?: string; deadline?: number | null }) =>
+  patchKhatm: (id: string, payload: { title?: string; niyat?: string; description?: string; deadline?: number | null; is_public?: boolean }) =>
     isDemoMode
-      ? Promise.resolve({ ok: true })
+      ? Promise.resolve(demoDb.patchKhatm(id, payload))
       : request<{ ok: boolean }>(`/khatms/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   closeKhatm: (id: string, status: 'closed' | 'cancelled' = 'closed') =>
     isDemoMode
@@ -174,10 +180,10 @@ export const api = {
     isDemoMode
       ? Promise.resolve(demoDb.getActivity(id, limit))
       : request<ActivityItem[]>(`/khatms/${encodeURIComponent(id)}/activity?limit=${limit}`),
-  createClaim: (khatmId: string, payload: { part_id?: number; pledged?: number }) =>
+  createClaim: (khatmId: string, payload: { part_id?: number; pledged?: number; confirm_now?: boolean }) =>
     isDemoMode
       ? Promise.resolve(demoDb.createClaim(khatmId, payload))
-      : request<Claim>(`/khatms/${encodeURIComponent(khatmId)}/claims`, {
+      : request<Claim & { khatm_completed?: boolean }>(`/khatms/${encodeURIComponent(khatmId)}/claims`, {
           method: 'POST',
           body: JSON.stringify(payload)
         }),

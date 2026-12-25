@@ -1,0 +1,159 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { api, type Khatm } from '../lib/api';
+  import { store } from '../lib/store.svelte';
+  import { formatFaNumber, formatDeadline } from '../lib/format';
+  import MiniRing from '../components/MiniRing.svelte';
+  import Icon from '../components/Icon.svelte';
+
+  let loading = $state(true);
+  let items = $state<Khatm[]>([]);
+  let filterType = $state<string>('');
+  let query = $state('');
+
+  const filters = [
+    { value: '', label: 'همه' },
+    { value: 'quran30', label: 'قرآن (جزء)' },
+    { value: 'count', label: 'صلوات و ذکر' },
+    { value: 'custom_slots', label: 'سفارشی' }
+  ];
+
+  async function loadExplore() {
+    loading = true;
+    try {
+      items = await api.getExplore(filterType, query);
+    } catch {
+      store.toast('خطا در دریافت لیست اکسپلور', 'err');
+    } finally {
+      loading = false;
+    }
+  }
+
+  onMount(() => {
+    loadExplore();
+  });
+
+  function setFilter(val: string) {
+    filterType = val;
+    loadExplore();
+  }
+
+  function typeLabel(t: Khatm['type']) {
+    if (t === 'quran30') return 'ختم قرآن';
+    if (t === 'count') return 'شمارشی';
+    return 'سفارشی';
+  }
+</script>
+
+<div class="space-y-4 anim-enter">
+  <header class="pt-3 flex items-start justify-between gap-2">
+    <div>
+      <h1 class="text-2xl font-extrabold tracking-tight">اکسپلور ختم‌ها</h1>
+      <p class="text-xs mt-0.5" style="color: var(--mut);">ختم‌های عمومی که منتظر همراهی و تکمیل هستند</p>
+    </div>
+    <button
+      type="button"
+      class="ghost-btn !min-h-10 !w-10 !p-0 shrink-0"
+      aria-label="تغییر تم"
+      onclick={() => store.toggleTheme()}
+    >
+      <Icon name={store.theme === 'dark' ? 'sun' : 'moon'} size={18} />
+    </button>
+  </header>
+
+  <!-- Search -->
+  <form
+    class="relative"
+    onsubmit={(e) => {
+      e.preventDefault();
+      loadExplore();
+    }}
+  >
+    <span class="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style="color: var(--mut);">
+      <Icon name="search" size={18} />
+    </span>
+    <input
+      type="search"
+      class="input-field !pr-10"
+      bind:value={query}
+      placeholder="جستجوی عنوان یا نیت ختم..."
+      oninput={() => loadExplore()}
+    />
+  </form>
+
+  <!-- Filter chips -->
+  <div class="flex gap-2 overflow-x-auto pb-1">
+    {#each filters as f}
+      <button
+        type="button"
+        class="pill cursor-pointer border-0 px-3.5 py-1.5 text-xs font-semibold transition-colors"
+        style="
+          background: {filterType === f.value ? 'var(--fox)' : 'var(--card)'};
+          color: {filterType === f.value ? 'var(--fox-ink)' : 'var(--mut)'};
+          border: 1px solid {filterType === f.value ? 'var(--fox)' : 'var(--line)'};
+        "
+        onclick={() => setFilter(f.value)}
+      >
+        {f.label}
+      </button>
+    {/each}
+  </div>
+
+  <!-- Results -->
+  {#if loading}
+    <div class="space-y-3">
+      <div class="skeleton h-28 w-full"></div>
+      <div class="skeleton h-28 w-full"></div>
+    </div>
+  {:else if items.length === 0}
+    <div class="card-surface p-8 text-center space-y-3">
+      <div class="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center" style="background: var(--bg2); color: var(--fox);">
+        <Icon name="compass" size={24} />
+      </div>
+      <div class="font-bold text-sm">ختم عمومی فعالی پیدا نشد</div>
+      <p class="text-xs m-0" style="color: var(--mut);">می‌توانید ختم خود را بسازید و گزینهٔ «انتشار در اکسپلور» را روشن کنید تا بقیه در تکمیل آن کمک کنند.</p>
+      <button type="button" class="ember-btn mt-1" onclick={() => store.goTab('templates')}>
+        <Icon name="plus" size={16} />
+        ساخت و انتشار ختم
+      </button>
+    </div>
+  {:else}
+    <div class="space-y-3">
+      {#each items as k, i (k.id)}
+        <button
+          type="button"
+          class="card-surface card-interactive anim-stagger w-full p-4 text-right cursor-pointer space-y-3"
+          style="--i: {i};"
+          onclick={() => store.navigate({ name: 'khatm', id: k.id })}
+        >
+          <div class="flex items-start gap-3">
+            <MiniRing progress={k.progress} status={k.status} size={58} />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                <span class="pill pill-fox">{typeLabel(k.type)}</span>
+                {#if k.deadline}
+                  <span class="pill pill-mut">{formatDeadline(k.deadline)}</span>
+                {/if}
+              </div>
+              <div class="font-extrabold text-sm truncate">{k.title}</div>
+              {#if k.niyat}
+                <div class="text-xs mt-0.5 truncate" style="color: var(--mut);">نیت: {k.niyat}</div>
+              {/if}
+            </div>
+          </div>
+
+          <div class="pt-2.5 border-t flex items-center justify-between text-xs" style="border-color: var(--line);">
+            <span class="tabular-nums" style="color: var(--mut);">
+              <strong style="color: var(--txt);">{formatFaNumber(Math.max(0, (k.target_count ?? 0) - (k.done_count ?? 0)))}</strong> {k.unit} باقی‌مانده
+              • {formatFaNumber(k.participants ?? 0)} همراه
+            </span>
+            <span class="font-bold flex items-center gap-1" style="color: var(--fox);">
+              کمک و مشارکت
+              <Icon name="arrow-left" size={14} />
+            </span>
+          </div>
+        </button>
+      {/each}
+    </div>
+  {/if}
+</div>

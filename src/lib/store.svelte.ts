@@ -3,6 +3,7 @@ import { getWebApp, hapticSelect } from './eitaa';
 
 export type Route =
   | { name: 'home' }
+  | { name: 'explore' }
   | { name: 'templates' }
   | { name: 'create'; templateId: string }
   | { name: 'khatm'; id: string }
@@ -16,13 +17,15 @@ export interface ToastItem {
   kind: 'info' | 'ok' | 'err';
 }
 
+const THEME_KEY = 'hamkhatm_theme';
+
 class AppStore {
   user = $state<User | null>(null);
-  authState = $state<'loading' | 'ready' | 'unauth'>('loading');
-  authError = $state<string>('');
+  authState = $state<'loading' | 'ready'>('loading');
   templates = $state<Template[]>([]);
   routeStack = $state<Route[]>([{ name: 'home' }]);
   toasts = $state<ToastItem[]>([]);
+  theme = $state<'light' | 'dark'>('light');
   private nextToastId = 1;
 
   get route(): Route {
@@ -30,37 +33,74 @@ class AppStore {
   }
 
   get canGoBack(): boolean {
-    return this.routeStack.length > 1;
+    return this.routeStack.length > 1 || this.route.name !== 'home';
+  }
+
+  initTheme() {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'dark' || saved === 'light') {
+        this.applyTheme(saved);
+        return;
+      }
+    } catch { /* ignore */ }
+    this.applyTheme('light');
+  }
+
+  toggleTheme() {
+    hapticSelect();
+    this.applyTheme(this.theme === 'light' ? 'dark' : 'light');
+  }
+
+  applyTheme(mode: 'light' | 'dark') {
+    this.theme = mode;
+    document.documentElement.setAttribute('data-theme', mode);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', mode === 'dark' ? '#0B0D11' : '#FAF9F6');
+    try {
+      localStorage.setItem(THEME_KEY, mode);
+    } catch { /* ignore */ }
   }
 
   navigate(route: Route, replace = false) {
     hapticSelect();
     if (replace) {
-      this.routeStack = [route];
+      // Keep home underneath so Back ALWAYS works cleanly instead of stranding the user
+      if (route.name === 'home') {
+        this.routeStack = [{ name: 'home' }];
+      } else {
+        this.routeStack = [{ name: 'home' }, route];
+      }
     } else {
       this.routeStack = [...this.routeStack, route];
     }
     this.syncBackButton();
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }
 
-  goTab(name: 'home' | 'templates' | 'me') {
+  goTab(name: 'home' | 'explore' | 'templates' | 'me') {
     hapticSelect();
     this.routeStack = [{ name }];
     this.syncBackButton();
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }
 
   back() {
+    hapticSelect();
     if (this.routeStack.length > 1) {
-      hapticSelect();
       this.routeStack = this.routeStack.slice(0, -1);
-      this.syncBackButton();
+    } else {
+      // Never dead-end on inner pages
+      this.routeStack = [{ name: 'home' }];
     }
+    this.syncBackButton();
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }
 
   syncBackButton() {
     const bb = getWebApp()?.BackButton;
     if (!bb) return;
-    if (this.routeStack.length > 1) {
+    if (this.route.name !== 'home' && (this.routeStack.length > 1 || !['explore', 'templates', 'me'].includes(this.route.name))) {
       bb.show();
     } else {
       bb.hide();

@@ -18,6 +18,7 @@
   let targetCount = $state(14000);
   let partsCount = $state(12);
   let deadlineDays = $state<number>(0);
+  let isPublic = $state(true);
   let submitting = $state(false);
   let errorMsg = $state('');
 
@@ -26,7 +27,11 @@
   $effect(() => {
     if (tpl) {
       if (!title) title = tpl.title;
-      if (!unit) unit = tpl.unit;
+      if (tpl.type === 'quran30') {
+        unit = 'جزء';
+      } else if (!unit) {
+        unit = tpl.unit;
+      }
       if (tpl.type === 'count' && tpl.target_count) targetCount = tpl.target_count;
       if (tpl.type === 'custom_slots' && tpl.target_count) partsCount = tpl.target_count;
     }
@@ -51,25 +56,25 @@
         niyat: niyat.trim(),
         description: description.trim(),
         deadline,
-        unit: unit.trim() || undefined,
+        unit: tpl?.type === 'quran30' ? 'جزء' : (unit.trim() || undefined),
         target_count: tpl?.type === 'count' ? Number(targetCount) : undefined,
-        parts_count: tpl?.type === 'custom_slots' ? Number(partsCount) : undefined
+        parts_count: tpl?.type === 'custom_slots' ? Number(partsCount) : undefined,
+        is_public: isPublic
       });
       hapticNotify('success');
-      store.toast('ختم ساخته شد! لینک دعوت آماده است 🌿', 'ok');
+      store.toast(isPublic ? 'ختم ساخته شد و در اکسپلور منتشر گردید' : 'ختم خصوصی ساخته شد', 'ok');
       store.navigate({ name: 'khatm', id: created.id }, true);
     } catch (err) {
       hapticNotify('error');
-      const ae = err as ApiError;
-      errorMsg = ae.message || 'خطا در ساخت ختم';
+      errorMsg = (err as ApiError).message || 'خطا در ساخت ختم';
     } finally {
       submitting = false;
     }
   }
 </script>
 
-<div class="space-y-4">
-  <header class="pt-2 flex items-center gap-2">
+<div class="space-y-4 anim-enter">
+  <header class="pt-3 flex items-center gap-2.5">
     <button
       type="button"
       class="ghost-btn !min-h-10 !w-10 !p-0"
@@ -79,7 +84,7 @@
       <Icon name="arrow-right" size={18} />
     </button>
     <div>
-      <h1 class="text-lg font-bold">ساخت ختم جدید</h1>
+      <h1 class="text-lg font-extrabold">ساخت ختم جدید</h1>
       <p class="text-xs" style="color: var(--mut);">{tpl?.title ?? 'قالب انتخاب‌شده'}</p>
     </div>
   </header>
@@ -107,7 +112,12 @@
         </div>
       </div>
 
-      {#if tpl?.type === 'count'}
+      {#if tpl?.type === 'quran30'}
+        <div class="rounded-xl p-3 text-xs flex items-center justify-between" style="background: var(--bg2);">
+          <span style="color: var(--mut);">ساختار ختم قرآن</span>
+          <strong style="color: var(--fox);">۳۰ جزء (واحد: جزء)</strong>
+        </div>
+      {:else if tpl?.type === 'count'}
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold mb-1.5" for="targetCount">تعداد هدف</label>
@@ -125,8 +135,8 @@
             <input id="partsCount" type="number" min="2" max="100" class="input-field tabular-nums" bind:value={partsCount} />
           </div>
           <div>
-            <label class="block text-xs font-bold mb-1.5" for="unit">نام هر بخش</label>
-            <input id="unit" class="input-field" bind:value={unit} maxlength="20" placeholder="سوره / صفحه / بخش" />
+            <label class="block text-xs font-bold mb-1.5" for="unit">واحد هر بخش</label>
+            <input id="unit" class="input-field" bind:value={unit} maxlength="20" placeholder="سوره / صفحه / جزء" />
           </div>
         </div>
       {/if}
@@ -146,12 +156,36 @@
 
       <div>
         <label class="block text-xs font-bold mb-1.5" for="desc">توضیحات (اختیاری)</label>
-        <textarea id="desc" class="input-field" rows="2" maxlength="500" bind:value={description} placeholder="اگر نکته‌ای برای اعضا دارید بنویسید..."></textarea>
+        <textarea id="desc" class="input-field" rows="2" maxlength="500" bind:value={description} placeholder="توضیح کوتاه برای همراهان..."></textarea>
       </div>
+
+      <!-- Explore Visibility Toggle -->
+      <button
+        type="button"
+        class="w-full rounded-xl p-3.5 border flex items-center justify-between gap-3 text-right cursor-pointer transition-colors"
+        style="
+          background: {isPublic ? 'var(--fox-soft)' : 'var(--bg)'};
+          border-color: {isPublic ? 'var(--fox)' : 'var(--line)'};
+        "
+        onclick={() => (isPublic = !isPublic)}
+      >
+        <div class="flex items-center gap-2.5">
+          <span style="color: {isPublic ? 'var(--fox)' : 'var(--mut)'};">
+            <Icon name={isPublic ? 'globe' : 'lock'} size={18} />
+          </span>
+          <div>
+            <div class="text-xs font-bold">انتشار در اکسپلور عمومی</div>
+            <div class="text-[11px]" style="color: var(--mut);">
+              {isPublic ? 'همه می‌توانند این ختم را ببینند و در تکمیل آن کمک کنند' : 'فقط با لینک دعوت قابل دسترسی است'}
+            </div>
+          </div>
+        </div>
+        <span class="pill {isPublic ? 'pill-fox' : 'pill-mut'}">{isPublic ? 'عمومی' : 'خصوصی'}</span>
+      </button>
     </div>
 
     {#if errorMsg}
-      <div class="p-3 rounded-xl text-xs font-medium border" style="border-color: var(--err); color: var(--err); background: rgba(255,107,107,0.08);">
+      <div class="p-3 rounded-xl text-xs font-medium border" style="border-color: var(--err); color: var(--err); background: var(--err-soft);">
         {errorMsg}
       </div>
     {/if}

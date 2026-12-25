@@ -45,7 +45,7 @@ app.use('*', async (c, next) => {
   if (!c.res.headers.has('Content-Security-Policy')) {
     c.header(
       'Content-Security-Policy',
-      "default-src 'self'; script-src 'self' https://developer.eitaa.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://eitaayar.ir https://developer.eitaa.com; frame-ancestors https://*.eitaa.com https://web.eitaa.com;"
+      "default-src 'self'; script-src 'self' https://developer.eitaa.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://eitaayar.ir https://developer.eitaa.com; frame-ancestors https://*.eitaa.com https://web.eitaa.com;"
     );
   }
 });
@@ -200,6 +200,63 @@ app.get('/api/v1/templates', async (c) => {
   return c.json(results);
 });
 
+app.get('/api/v1/explore', async (c) => {
+  const filterType = c.req.query('type') ?? '';
+  const query = (c.req.query('q') ?? '').trim();
+  const binds: (string | number)[] = [];
+  let sql = `
+    SELECT k.id, k.type, k.title, k.niyat, k.description, k.status, k.owner_id,
+           k.target_count, k.unit, k.deadline, k.created_at, k.completed_at, k.is_public,
+           u.first_name AS owner_name
+    FROM khatms k
+    JOIN users u ON u.id = k.owner_id
+    WHERE k.is_public = 1 AND k.status = 'open'
+  `;
+  if (filterType && ['quran30', 'count', 'custom_slots'].includes(filterType)) {
+    sql += ' AND k.type = ?';
+    binds.push(filterType);
+  }
+  if (query) {
+    sql += ' AND (k.title LIKE ? OR k.niyat LIKE ?)';
+    binds.push(`%${query}%`, `%${query}%`);
+  }
+  sql += ' ORDER BY k.created_at DESC LIMIT 40';
+
+  const { results } = await c.env.DB.prepare(sql).bind(...binds).all<{
+    id: string;
+    type: string;
+    title: string;
+    niyat: string;
+    description: string;
+    status: string;
+    owner_id: number;
+    target_count: number | null;
+    unit: string;
+    deadline: number | null;
+    created_at: number;
+    completed_at: number | null;
+    is_public: number;
+    owner_name: string;
+  }>();
+
+  const enriched = await Promise.all(
+    results.map(async (k) => {
+      const summary = await computeKhatmSummary(c.env.DB, k.id, k.type, k.target_count);
+      return {
+        ...k,
+        is_public: k.is_public === 1,
+        progress: summary.progress,
+        done_count: summary.done_count,
+        pledged_count: summary.pledged_count,
+        participants: summary.participants,
+        share_url: buildShareUrl(c.env.APP_URL, k.id)
+      };
+    })
+  );
+
+  return c.json(enriched);
+});
+
 // ---------- Protected routes ----------
 
 const api = new Hono<AppEnv>();
@@ -305,8 +362,8 @@ api.post('/khatms', async (c) => {
   }
 
   await c.env.DB.prepare(
-    `INSERT INTO khatms (id, owner_id, type, title, niyat, description, target_count, unit, deadline, status, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)`
+    `INSERT INTO khatms (id, owner_id, type, title, niyat, description, target_count, unit, deadline, status, is_public, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)`
   )
     .bind(
       khatmId,
@@ -318,6 +375,7 @@ api.post('/khatms', async (c) => {
       targetCount,
       unit,
       input.deadline ?? null,
+      input.is_public ? 1 : 0,
       now
     )
     .run();
@@ -374,7 +432,7 @@ api.get('/khatms/:id', async (c) => {
   const user = c.get('user');
   const khatm = await c.env.DB.prepare(
     `SELECT k.id, k.owner_id, k.type, k.title, k.niyat, k.description, k.target_count, k.unit,
-            k.deadline, k.status, k.created_at, k.completed_at,
+            k.deadline, k.status, k.is_public, k.created_at, k.completed_at,
             u.first_name AS owner_name
      FROM khatms k
      JOIN users u ON u.id = k.owner_id
@@ -392,6 +450,7 @@ api.get('/khatms/:id', async (c) => {
       unit: string;
       deadline: number | null;
       status: string;
+      is_public: number;
       created_at: number;
       completed_at: number | null;
       owner_name: string;
@@ -429,6 +488,7 @@ api.get('/khatms/:id', async (c) => {
 
   return c.json({
     ...khatm,
+    is_public: khatm.is_public === 1,
     progress: summary.progress,
     participants: summary.participants,
     done_count: summary.done_count,
@@ -461,6 +521,7 @@ api.patch('/khatms/:id', async (c) => {
   if (parsed.data.niyat !== undefined) { updates.push('niyat = ?'); binds.push(parsed.data.niyat); }
   if (parsed.data.description !== undefined) { updates.push('description = ?'); binds.push(parsed.data.description); }
   if (parsed.data.deadline !== undefined) { updates.push('deadline = ?'); binds.push(parsed.data.deadline); }
+  if (parsed.data.is_public !== undefined) { updates.push('is_public = ?'); binds.push(parsed.data.is_public ? 1 : 0); }
 
   if (updates.length > 0) {
     binds.push(id);
@@ -532,19 +593,40 @@ api.post('/khatms/:id/claims', async (c) => {
       return errorJson(c, 422, 'VALIDATION_ERROR', 'تعداد تعهد باید بیشتر از صفر باشد.');
     }
 
+    const confirmNow = Boolean(parsed.data.confirm_now);
+    const state = confirmNow ? 'done' : 'active';
+    const doneVal = confirmNow ? pledged : 0;
+
     await c.env.DB.prepare(
-      `INSERT INTO claims (id, khatm_id, user_id, part_id, pledged, done, state, created_at)
-       VALUES (?, ?, ?, NULL, ?, 0, 'active', ?)`
+      `INSERT INTO claims (id, khatm_id, user_id, part_id, pledged, done, state, created_at, done_at)
+       VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?)`
     )
-      .bind(claimId, khatmId, user.id, pledged, now)
+      .bind(claimId, khatmId, user.id, pledged, doneVal, state, now, confirmNow ? now : null)
       .run();
 
     await c.env.DB.prepare('INSERT INTO activity (khatm_id, user_id, kind, meta, created_at) VALUES (?, ?, ?, ?, ?)')
-      .bind(khatmId, user.id, 'claim_created', JSON.stringify({ pledged, unit: khatm.unit }), now)
+      .bind(
+        khatmId,
+        user.id,
+        confirmNow ? 'claim_done' : 'claim_created',
+        JSON.stringify(confirmNow ? { done: pledged, unit: khatm.unit } : { pledged, unit: khatm.unit }),
+        now
+      )
       .run();
 
+    let khatmCompleted = false;
+    if (confirmNow) {
+      const summary = await computeKhatmSummary(c.env.DB, khatmId, khatm.type, khatm.target_count);
+      if (summary.isComplete) {
+        await c.env.DB.prepare("UPDATE khatms SET status = 'completed', completed_at = ? WHERE id = ? AND status = 'open'")
+          .bind(now, khatmId)
+          .run();
+        khatmCompleted = true;
+      }
+    }
+
     return c.json(
-      { id: claimId, khatm_id: khatmId, part_id: null, pledged, done: 0, state: 'active', created_at: now },
+      { id: claimId, khatm_id: khatmId, part_id: null, pledged, done: doneVal, state, created_at: now, khatm_completed: khatmCompleted },
       201
     );
   }
@@ -770,7 +852,7 @@ app.all('*', async (c) => {
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' https://developer.eitaa.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://eitaayar.ir https://developer.eitaa.com; frame-ancestors https://*.eitaa.com https://web.eitaa.com;"
+    "default-src 'self'; script-src 'self' https://developer.eitaa.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://eitaayar.ir https://developer.eitaa.com; frame-ancestors https://*.eitaa.com https://web.eitaa.com;"
   );
   return new Response(res.body, {
     status: res.status,

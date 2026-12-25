@@ -7,6 +7,7 @@
   import BottomNav from './components/BottomNav.svelte';
   import ToastHost from './components/ToastHost.svelte';
   import Home from './routes/Home.svelte';
+  import Explore from './routes/Explore.svelte';
   import Templates from './routes/Templates.svelte';
   import Create from './routes/Create.svelte';
   import KhatmDetail from './routes/KhatmDetail.svelte';
@@ -21,6 +22,7 @@
   );
 
   onMount(() => {
+    store.initTheme();
     if (isProto) return;
 
     initWebApp();
@@ -44,7 +46,6 @@
     (async () => {
       const initData = wa?.initData ?? '';
       if (!initData) {
-        // Standalone browser / preview: open immediately with full local interactive state
         startLocalMode();
         return;
       }
@@ -61,7 +62,6 @@
           store.navigate({ name: 'khatm', id: sess.start_param }, true);
         }
       } catch {
-        // If remote HMAC endpoint isn't configured in preview, fall back smoothly to local mode
         startLocalMode();
       }
     })();
@@ -74,17 +74,17 @@
   const showBottomNav = $derived(
     !isProto &&
       store.authState === 'ready' &&
-      (store.route.name === 'home' || store.route.name === 'templates' || store.route.name === 'me')
+      ['home', 'explore', 'templates', 'me'].includes(store.route.name)
   );
 </script>
 
 {#if isProto}
   <HeroCardPicker />
 {:else}
-  <main class="max-w-xl mx-auto px-4 min-h-dvh {showBottomNav ? 'safe-bottom-pad' : 'pb-8'}" style="padding-top: var(--safe-top);">
+  <main class="max-w-xl mx-auto px-4 min-h-dvh {showBottomNav ? 'safe-bottom-pad' : 'pb-10'}" style="padding-top: var(--safe-top);">
     {#if store.authState === 'loading'}
       <div class="pt-20 flex flex-col items-center justify-center gap-4 text-center anim-enter">
-        <div class="w-16 h-16 rounded-full flex items-center justify-center fox-glow" style="background: var(--ember); color: #0D1117;">
+        <div class="w-16 h-16 rounded-2xl flex items-center justify-center fox-glow" style="background: var(--ember); color: var(--fox-ink);">
           <Icon name="sparkles" size={28} />
         </div>
         <div class="text-sm font-bold">در حال آماده‌سازی هم‌ختم...</div>
@@ -93,6 +93,8 @@
     {:else}
       {#if store.route.name === 'home'}
         <Home />
+      {:else if store.route.name === 'explore'}
+        <Explore />
       {:else if store.route.name === 'templates'}
         <Templates />
       {:else if store.route.name === 'create'}

@@ -92,6 +92,7 @@ interface StoredKhatm {
   completed_at: number | null;
   parts: Part[];
   reminders: boolean;
+  is_public?: boolean;
 }
 
 interface StoredClaim {
@@ -176,6 +177,7 @@ function seedState(): LocalState {
       unit: 'جزء',
       deadline: now + 3 * 86400,
       status: 'open',
+      is_public: true,
       created_at: now - 2 * 86400,
       completed_at: null,
       parts,
@@ -193,6 +195,7 @@ function seedState(): LocalState {
       unit: 'صلوات',
       deadline: now + 6 * 86400,
       status: 'open',
+      is_public: true,
       created_at: now - 86400,
       completed_at: null,
       parts: [],
@@ -363,6 +366,56 @@ export const demoDb = {
     return DEMO_TEMPLATES;
   },
 
+  getExplore(type = '', q = ''): Khatm[] {
+    const s = loadState();
+    const query = q.trim().toLowerCase();
+    return s.khatms
+      .filter((k) => {
+        if (k.status !== 'open' || k.is_public === false) return false;
+        if (type && k.type !== type) return false;
+        if (query && !k.title.toLowerCase().includes(query) && !k.niyat.toLowerCase().includes(query)) return false;
+        return true;
+      })
+      .sort((a, b) => b.created_at - a.created_at)
+      .map((k) => {
+        const sum = computeSummary(s, k);
+        return {
+          id: k.id,
+          type: k.type,
+          title: k.title,
+          niyat: k.niyat,
+          description: k.description,
+          status: k.status,
+          owner_id: k.owner_id,
+          owner_name: k.owner_name,
+          target_count: k.target_count,
+          unit: k.unit,
+          deadline: k.deadline,
+          created_at: k.created_at,
+          completed_at: k.completed_at,
+          is_public: Boolean(k.is_public),
+          progress: sum.progress,
+          participants: sum.participants,
+          done_count: sum.done_count,
+          pledged_count: sum.pledged_count,
+          share_url: shareUrl(k.id)
+        };
+      });
+  },
+
+  patchKhatm(id: string, payload: { title?: string; niyat?: string; description?: string; deadline?: number | null; is_public?: boolean }) {
+    const s = loadState();
+    const k = s.khatms.find((x) => x.id === id);
+    if (!k) throw toApiError('NOT_FOUND', 'ختم یافت نشد.', 404);
+    if (payload.title !== undefined) k.title = payload.title;
+    if (payload.niyat !== undefined) k.niyat = payload.niyat;
+    if (payload.description !== undefined) k.description = payload.description;
+    if (payload.deadline !== undefined) k.deadline = payload.deadline;
+    if (payload.is_public !== undefined) k.is_public = payload.is_public;
+    saveState(s);
+    return { ok: true };
+  },
+
   getMe(): User {
     return DEMO_USER;
   },
@@ -432,6 +485,7 @@ export const demoDb = {
     target_count?: number;
     unit?: string;
     parts_count?: number;
+    is_public?: boolean;
   }): Khatm {
     const s = loadState();
     const tpl = DEMO_TEMPLATES.find((t) => t.id === payload.template_id);
@@ -469,6 +523,7 @@ export const demoDb = {
       unit,
       deadline: payload.deadline ?? null,
       status: 'open',
+      is_public: Boolean(payload.is_public),
       created_at: now,
       completed_at: null,
       parts,
@@ -513,6 +568,7 @@ export const demoDb = {
       niyat: k.niyat,
       description: k.description,
       status: k.status,
+      is_public: Boolean(k.is_public),
       owner_id: k.owner_id,
       owner_name: k.owner_name,
       target_count: k.target_count,
@@ -540,7 +596,7 @@ export const demoDb = {
       .map(({ kind, user_name, meta, created_at }) => ({ kind, user_name, meta, created_at }));
   },
 
-  createClaim(khatmId: string, payload: { part_id?: number; pledged?: number }): Claim {
+  createClaim(khatmId: string, payload: { part_id?: number; pledged?: number; confirm_now?: boolean }): Claim & { khatm_completed?: boolean } {
     const s = loadState();
     const k = s.khatms.find((x) => x.id === khatmId);
     if (!k) throw toApiError('NOT_FOUND', 'ختم یافت نشد.', 404);
@@ -551,6 +607,7 @@ export const demoDb = {
 
     if (k.type === 'count') {
       const pledged = Math.max(1, Number(payload.pledged ?? 0));
+      const confirmNow = Boolean(payload.confirm_now);
       const claim: StoredClaim = {
         id,
         khatm_id: khatmId,
@@ -558,21 +615,30 @@ export const demoDb = {
         user_name: DEMO_USER.first_name,
         part_id: null,
         pledged,
-        done: 0,
-        state: 'active',
+        done: confirmNow ? pledged : 0,
+        state: confirmNow ? 'done' : 'active',
         created_at: now,
-        done_at: null
+        done_at: confirmNow ? now : null
       };
       s.claims.push(claim);
       s.activity.unshift({
         khatm_id: khatmId,
         user_name: DEMO_USER.first_name,
-        kind: 'claim_created',
-        meta: { pledged, unit: k.unit },
+        kind: confirmNow ? 'claim_done' : 'claim_created',
+        meta: confirmNow ? { done: pledged, unit: k.unit } : { pledged, unit: k.unit },
         created_at: now
       });
+      let khatmCompleted = false;
+      if (confirmNow) {
+        const sum = computeSummary(s, k);
+        if (sum.isComplete) {
+          k.status = 'completed';
+          k.completed_at = now;
+          khatmCompleted = true;
+        }
+      }
       saveState(s);
-      return claim;
+      return { ...claim, khatm_completed: khatmCompleted };
     }
 
     const part = k.parts.find((p) => p.id === payload.part_id);

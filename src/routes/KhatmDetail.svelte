@@ -33,8 +33,7 @@
       detail = d;
       activity = a;
     } catch (err) {
-      const ae = err as ApiError;
-      errorMsg = ae.message || 'ختم یافت نشد.';
+      errorMsg = (err as ApiError).message || 'ختم یافت نشد.';
     } finally {
       loading = false;
     }
@@ -46,7 +45,7 @@
 
   async function shareInvite() {
     if (!detail) return;
-    const text = `🌿 دعوت به هم‌ختم\n«${detail.title}»${detail.niyat ? `\nنیت: ${detail.niyat}` : ''}\nسهم خود را از لینک زیر بردارید:`;
+    const text = `دعوت به هم‌ختم\n«${detail.title}»${detail.niyat ? `\nنیت: ${detail.niyat}` : ''}\nسهم خود را از لینک زیر بردارید:`;
     const res = await shareTextOrUrl(detail.title, text, detail.share_url);
     if (res === 'copied') {
       hapticNotify('success');
@@ -58,18 +57,27 @@
     }
   }
 
+  async function togglePublic() {
+    if (!detail || !isOwner) return;
+    const next = !detail.is_public;
+    try {
+      await api.patchKhatm(detail.id, { is_public: next });
+      detail = { ...detail, is_public: next };
+      store.toast(next ? 'ختم در اکسپلور عمومی نمایش داده می‌شود' : 'ختم به حالت خصوصی تغییر کرد', 'ok');
+    } catch (err) {
+      store.toast((err as ApiError).message || 'خطا در تغییر وضعیت انتشار', 'err');
+    }
+  }
+
   async function claimPart(part: Part) {
     if (!detail || !isOpen || busyPartId !== null) return;
 
-    // If user owns this claimed part, allow quick action
     if (part.status !== 'free') {
-      if (part.claim_id && (part.claimer_id === store.user?.id || isOwner)) {
-        if (part.status === 'claimed' && part.claimer_id === store.user?.id) {
-          await markClaimDone(part.claim_id);
-        } else if (part.status === 'claimed' && isOwner) {
-          const ok = await confirmNative(`سهم «${part.label}» از ${part.claimer_name ?? 'عضو'} آزاد شود؟`);
-          if (ok) await releaseClaim(part.claim_id);
-        }
+      if (part.claim_id && part.status === 'claimed' && part.claimer_id === store.user?.id) {
+        await markClaimDone(part.claim_id);
+      } else if (part.claim_id && part.status === 'claimed' && isOwner) {
+        const ok = await confirmNative(`سهم «${part.label}» از ${part.claimer_name ?? 'عضو'} آزاد شود؟`);
+        if (ok) await releaseClaim(part.claim_id);
       } else {
         store.toast(`${part.label} توسط ${part.claimer_name ?? 'عضو دیگری'} برداشته شده`, 'info');
       }
@@ -79,7 +87,6 @@
     hapticImpact('light');
     busyPartId = part.id;
 
-    // Optimistic update
     const prevParts = detail.parts;
     detail = {
       ...detail,
@@ -91,20 +98,19 @@
     try {
       await api.createClaim(detail.id, { part_id: part.id });
       hapticNotify('success');
-      store.toast(`${part.label} برای شما ثبت شد 🌿`, 'ok');
+      store.toast(`${part.label} برای شما ثبت شد؛ بعد از قرائت تایید کنید`, 'ok');
       await loadAll();
     } catch (err) {
       hapticNotify('error');
       detail = { ...detail, parts: prevParts };
-      const ae = err as ApiError;
-      store.toast(ae.message || 'خطا در ثبت سهم', 'err');
+      store.toast((err as ApiError).message || 'خطا در ثبت سهم', 'err');
       await loadAll();
     } finally {
       busyPartId = null;
     }
   }
 
-  async function claimCount() {
+  async function submitCount(confirmNow: boolean) {
     if (!detail || !isOpen || busyAction) return;
     const val = Math.floor(Number(pledgeInput));
     if (!val || val <= 0) {
@@ -114,13 +120,33 @@
 
     busyAction = true;
     try {
-      await api.createClaim(detail.id, { pledged: val });
+      const res = await api.createClaim(detail.id, { pledged: val, confirm_now: confirmNow });
       hapticNotify('success');
-      store.toast(`تعهد ${formatFaNumber(val)} ${detail.unit} ثبت شد 🌿`, 'ok');
+      if (res.khatm_completed) {
+        store.navigate(
+          {
+            name: 'done',
+            id: detail.id,
+            title: detail.title,
+            shareUrl: detail.share_url,
+            participants: (detail.participants ?? 0) + 1,
+            doneCount: detail.target_count ?? (detail.done_count ?? 0) + val,
+            unit: detail.unit
+          },
+          true
+        );
+        return;
+      }
+      store.toast(
+        confirmNow
+          ? `${formatFaNumber(val)} ${detail.unit} ثبت و تایید شد؛ قبول باشد`
+          : `تعهد ${formatFaNumber(val)} ${detail.unit} ثبت شد`,
+        'ok'
+      );
       await loadAll();
     } catch (err) {
       hapticNotify('error');
-      store.toast((err as ApiError).message || 'خطا در ثبت تعهد', 'err');
+      store.toast((err as ApiError).message || 'خطا در ثبت سهم', 'err');
     } finally {
       busyAction = false;
     }
@@ -147,11 +173,11 @@
         );
         return;
       }
-      store.toast('انجام سهم ثبت شد؛ قبول باشد 🌿', 'ok');
+      store.toast('انجام سهم تایید شد؛ قبول باشد', 'ok');
       await loadAll();
     } catch (err) {
       hapticNotify('error');
-      store.toast((err as ApiError).message || 'خطا در ثبت انجام', 'err');
+      store.toast((err as ApiError).message || 'خطا در تایید انجام', 'err');
     } finally {
       busyAction = false;
     }
@@ -230,8 +256,8 @@
   }
 </script>
 
-<div class="space-y-4">
-  <header class="pt-2 flex items-center justify-between gap-2">
+<div class="space-y-4 anim-enter">
+  <header class="pt-3 flex items-center justify-between gap-2">
     <div class="flex items-center gap-2 min-w-0">
       <button
         type="button"
@@ -241,11 +267,11 @@
       >
         <Icon name="arrow-right" size={18} />
       </button>
-      <h1 class="text-base font-bold truncate">{detail?.title ?? 'جزئیات ختم'}</h1>
+      <h1 class="text-base font-extrabold truncate">{detail?.title ?? 'جزئیات ختم'}</h1>
     </div>
     {#if detail}
       <button type="button" class="ghost-btn !min-h-10 !px-3 text-xs shrink-0" onclick={shareInvite}>
-        <Icon name="share" size={16} />
+        <Icon name="share" size={15} />
         <span>دعوت</span>
       </button>
     {/if}
@@ -265,8 +291,14 @@
     <!-- Meta pills -->
     <div class="flex flex-wrap items-center gap-2">
       <span class="pill {detail.status === 'completed' ? 'pill-ok' : detail.status === 'open' ? 'pill-fox' : 'pill-mut'}">
-        {detail.status === 'completed' ? 'تکمیل‌شده' : detail.status === 'open' ? 'در حال برگزاری' : detail.status === 'cancelled' ? 'لغوشده' : 'بسته'}
+        {detail.status === 'completed' ? 'تکمیل‌شده' : detail.status === 'open' ? 'در جریان' : detail.status === 'cancelled' ? 'لغوشده' : 'بسته'}
       </span>
+      {#if detail.is_public}
+        <span class="pill pill-mut">
+          <Icon name="globe" size={11} />
+          عمومی (اکسپلور)
+        </span>
+      {/if}
       {#if detail.niyat}
         <span class="pill pill-mut">نیت: {detail.niyat}</span>
       {/if}
@@ -278,15 +310,15 @@
       {/if}
       <span class="pill pill-mut">
         <Icon name="users" size={12} />
-        {formatFaNumber(detail.participants ?? 0)} نفر
+        {formatFaNumber(detail.participants ?? 0)} همراه
       </span>
     </div>
 
     {#if detail.description}
-      <p class="text-xs leading-relaxed" style="color: var(--mut);">{detail.description}</p>
+      <p class="text-xs leading-relaxed m-0" style="color: var(--mut);">{detail.description}</p>
     {/if}
 
-    <!-- Signature Ring -->
+    <!-- Signature Progress Ring -->
     <section class="card-surface p-5 flex flex-col items-center">
       <KhatmRing
         progress={detail.progress}
@@ -298,11 +330,17 @@
         completed={detail.status === 'completed'}
       />
 
-      <div class="w-full mt-4 pt-3 border-t flex items-center justify-between gap-2 text-xs" style="border-color: var(--line); color: var(--mut);">
+      <div class="w-full mt-4 pt-3 border-t flex flex-wrap items-center justify-between gap-2 text-xs" style="border-color: var(--line);">
         <button type="button" class="ghost-btn !min-h-9 !px-3 text-xs" onclick={shareInvite}>
           <Icon name="copy" size={14} />
-          کپی لینک گروه
+          کپی لینک
         </button>
+        {#if isOwner}
+          <button type="button" class="ghost-btn !min-h-9 !px-3 text-xs" onclick={togglePublic}>
+            <Icon name={detail.is_public ? 'globe' : 'lock'} size={14} />
+            {detail.is_public ? 'در اکسپلور فعال است' : 'انتشار در اکسپلور'}
+          </button>
+        {/if}
         <button type="button" class="ghost-btn !min-h-9 !px-3 text-xs" onclick={toggleReminder}>
           <Icon name="bell" size={14} />
           {detail.reminder_enabled ? 'یادآوری روشن' : 'یادآوری'}
@@ -310,22 +348,22 @@
       </div>
     </section>
 
-    <!-- My active claim banner -->
+    <!-- My active claim banner (quick self-confirm) -->
     {#if myActiveClaim}
       <section class="card-surface p-4 border-2" style="border-color: {myActiveClaim.state === 'done' ? 'var(--ok)' : 'var(--fox)'};">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <div class="text-xs" style="color: var(--mut);">سهم من</div>
-            <div class="font-bold text-sm mt-0.5">
+            <div class="text-xs" style="color: var(--mut);">آخرین سهم شما</div>
+            <div class="font-extrabold text-sm mt-0.5">
               {#if myActiveClaim.part_id}
-                {detail.parts.find((p) => p.id === myActiveClaim.part_id)?.label ?? 'بخش انتخاب‌شده'}
+                {detail.parts.find((p) => p.id === myActiveClaim.part_id)?.label ?? 'جزء انتخاب‌شده'}
               {:else}
                 {formatFaNumber(myActiveClaim.pledged)} {detail.unit}
               {/if}
             </div>
           </div>
           <span class="pill {myActiveClaim.state === 'done' ? 'pill-ok' : 'pill-fox'}">
-            {myActiveClaim.state === 'done' ? 'انجام‌شده ✓' : 'فعال'}
+            {myActiveClaim.state === 'done' ? 'تاییدشده ✓' : 'منتظر تایید شما'}
           </span>
         </div>
 
@@ -334,12 +372,12 @@
             {#if myActiveClaim.state === 'active'}
               <button
                 type="button"
-                class="ember-btn flex-1 !min-h-11"
+                class="ok-btn flex-1"
                 disabled={busyAction}
                 onclick={() => markClaimDone(myActiveClaim.id, detail?.type === 'count' ? myActiveClaim.pledged : undefined)}
               >
                 <Icon name="check" size={16} />
-                انجام شد
+                تایید انجام
               </button>
               <button
                 type="button"
@@ -352,11 +390,11 @@
             {:else}
               <button
                 type="button"
-                class="ghost-btn flex-1 !min-h-11 text-xs"
+                class="ghost-btn flex-1 !min-h-10 text-xs"
                 disabled={busyAction}
                 onclick={() => revertClaim(myActiveClaim.id)}
               >
-                برگشت به حالت فعال
+                برگشت به حالت در انتظار
               </button>
             {/if}
           </div>
@@ -364,45 +402,60 @@
       </section>
     {/if}
 
-    <!-- Slots grid OR Count pledge -->
+    <!-- Count mode (Salawat/Zikr): NO parts grid, clean direct self-confirm flow -->
     {#if detail.type === 'count'}
       {#if isOpen}
-        <section class="card-surface p-4 space-y-3">
-          <h2 class="text-sm font-bold">ثبت تعهد {detail.unit}</h2>
-          <div class="flex flex-wrap gap-1.5">
-            {#each [10, 100, 500, 1000] as preset}
+        <section class="card-surface p-5 space-y-4">
+          <div>
+            <h2 class="text-sm font-extrabold m-0">مشارکت در {detail.unit}</h2>
+            <p class="text-xs mt-1 m-0" style="color: var(--mut);">
+              مقدار را انتخاب کنید؛ می‌توانید همین الان انجام‌شده ثبت کنید یا برای بعد تعهد دهید.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            {#each [10, 50, 100, 500, 1000] as preset}
               <button
                 type="button"
-                class="pill pill-mut cursor-pointer border-0 tabular-nums"
+                class="pill cursor-pointer tabular-nums px-3 py-1.5"
+                style="
+                  background: {pledgeInput === preset ? 'var(--fox)' : 'var(--bg2)'};
+                  color: {pledgeInput === preset ? 'var(--fox-ink)' : 'var(--txt)'};
+                  border: 1px solid {pledgeInput === preset ? 'var(--fox)' : 'var(--line)'};
+                "
                 onclick={() => (pledgeInput = preset)}
               >
                 {formatFaNumber(preset)}
               </button>
             {/each}
           </div>
-          <div class="flex gap-2">
-            <input
-              type="number"
-              min="1"
-              max="1000000"
-              class="input-field flex-1 tabular-nums"
-              bind:value={pledgeInput}
-              aria-label="تعداد تعهد"
-            />
-            <button type="button" class="ember-btn shrink-0" disabled={busyAction} onclick={claimCount}>
-              ثبت سهم
+          <input
+            type="number"
+            min="1"
+            max="1000000"
+            class="input-field tabular-nums text-center text-lg font-extrabold"
+            bind:value={pledgeInput}
+            aria-label="تعداد"
+          />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" class="ok-btn w-full" disabled={busyAction} onclick={() => submitCount(true)}>
+              <Icon name="check" size={17} />
+              انجام دادم و تایید می‌کنم
+            </button>
+            <button type="button" class="ember-btn w-full" disabled={busyAction} onclick={() => submitCount(false)}>
+              ثبت تعهد برای بعد
             </button>
           </div>
         </section>
       {/if}
     {:else}
+      <!-- Slot mode (Quran 30 juz / Custom slots) -->
       <section class="space-y-2.5">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold">انتخاب {detail.unit}</h2>
-          <div class="flex items-center gap-2 text-[10px]" style="color: var(--mut);">
-            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background: var(--line);"></span>آزاد</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background: var(--fox);"></span>برداشته‌شده</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background: var(--ok);"></span>انجام‌شده</span>
+          <h2 class="text-sm font-extrabold m-0">انتخاب {detail.unit}</h2>
+          <div class="flex items-center gap-2.5 text-[10.5px]" style="color: var(--mut);">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full border" style="border-color: var(--line-strong);"></span>آزاد</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full" style="background: var(--fox);"></span>رزرو</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full" style="background: var(--ok);"></span>تاییدشده</span>
           </div>
         </div>
 
@@ -411,15 +464,15 @@
             <button
               type="button"
               disabled={!isOpen && part.status === 'free'}
-              class="slot-tile p-2.5 rounded-xl border text-center cursor-pointer min-h-[54px] flex flex-col items-center justify-center"
+              class="slot-tile p-2.5 rounded-xl border text-center cursor-pointer min-h-[56px] flex flex-col items-center justify-center"
               style="
                 background: {part.status === 'done'
-                  ? 'rgba(61, 220, 151, 0.14)'
+                  ? 'var(--ok-soft)'
                   : part.status === 'claimed'
-                    ? 'rgba(255, 138, 61, 0.14)'
+                    ? 'var(--fox-soft)'
                     : 'var(--card)'};
                 border-color: {part.claimer_id === store.user?.id
-                  ? 'var(--fox2)'
+                  ? 'var(--fox)'
                   : part.status === 'done'
                     ? 'var(--ok)'
                     : part.status === 'claimed'
@@ -431,10 +484,10 @@
             >
               <span class="text-xs font-bold tabular-nums">{part.label}</span>
               {#if part.status === 'done'}
-                <span class="text-[10px] mt-0.5" style="color: var(--ok);">انجام ✓</span>
+                <span class="text-[10px] font-semibold mt-0.5" style="color: var(--ok);">تایید ✓</span>
               {:else if part.status === 'claimed'}
-                <span class="text-[10px] mt-0.5 truncate max-w-full" style="color: var(--fox2);">
-                  {part.claimer_id === store.user?.id ? 'شما' : (part.claimer_name ?? 'رزرو')}
+                <span class="text-[10px] font-semibold mt-0.5 truncate max-w-full" style="color: var(--fox);">
+                  {part.claimer_id === store.user?.id ? 'تایید کن' : (part.claimer_name ?? 'رزرو')}
                 </span>
               {/if}
             </button>
@@ -445,9 +498,9 @@
 
     <!-- Activity Feed -->
     <section class="card-surface p-4 space-y-3">
-      <h2 class="text-sm font-bold">آخرین فعالیت‌ها</h2>
+      <h2 class="text-sm font-extrabold m-0">آخرین فعالیت‌ها</h2>
       {#if activity.length === 0}
-        <p class="text-xs" style="color: var(--mut);">هنوز فعالیتی ثبت نشده است.</p>
+        <p class="text-xs m-0" style="color: var(--mut);">هنوز فعالیتی ثبت نشده است.</p>
       {:else}
         <ul class="space-y-2.5 m-0 p-0 list-none">
           {#each activity as act}
@@ -466,9 +519,7 @@
     <!-- Owner & Safety Actions -->
     <section class="flex items-center justify-between gap-2 pt-1">
       {#if isOwner && isOpen}
-        <button type="button" class="ghost-btn text-xs" onclick={closeKhatm}>
-          بستن ختم
-        </button>
+        <button type="button" class="ghost-btn text-xs" onclick={closeKhatm}>بستن ختم</button>
       {:else}
         <span></span>
       {/if}

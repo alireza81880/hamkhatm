@@ -39,14 +39,16 @@ export const khatmCreateSchema = z.object({
   deadline: z.number().int().positive().nullable().optional(),
   target_count: z.number().int().min(1).max(10000000).optional(),
   unit: safeText(20).optional(),
-  parts_count: z.number().int().min(2).max(100).optional()
+  parts_count: z.number().int().min(2).max(100).optional(),
+  is_public: z.boolean().optional().default(false)
 });
 
 export const khatmPatchSchema = z.object({
   title: safeText(80).refine((v) => v.length >= 3, 'عنوان باید حداقل ۳ کاراکتر باشد').optional(),
   niyat: safeText(120).optional(),
   description: safeText(500).optional(),
-  deadline: z.number().int().positive().nullable().optional()
+  deadline: z.number().int().positive().nullable().optional(),
+  is_public: z.boolean().optional()
 });
 
 export const khatmCloseSchema = z.object({
@@ -55,7 +57,8 @@ export const khatmCloseSchema = z.object({
 
 export const claimCreateSchema = z.object({
   part_id: z.number().int().positive().optional(),
-  pledged: z.number().int().min(1).max(1000000).optional()
+  pledged: z.number().int().min(1).max(1000000).optional(),
+  confirm_now: z.boolean().optional().default(false)
 });
 
 export const claimPatchSchema = z.object({
