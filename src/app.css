@@ -1,34 +1,74 @@
 @import "tailwindcss";
 
-/* Foxhole Light Aurora — inspired by Foxhole VPN + user's personal site gradient/glass craft */
-:root {
+/* Foxhole Light Aurora (default) + Foxhole Tactical Dark Neon Glass */
+:root,
+:root[data-theme="light"] {
   color-scheme: light;
   --bg: #F6F4F0;
   --bg2: #EFECE6;
-  --card: rgba(255, 255, 255, 0.82);
+  --card: rgba(255, 255, 255, 0.72);
   --card-solid: #FFFFFF;
-  --card-hover: rgba(255, 255, 255, 0.96);
+  --card-hover: rgba(255, 255, 255, 0.90);
   --line: rgba(20, 22, 26, 0.08);
-  --line-strong: rgba(232, 93, 4, 0.28);
+  --line-strong: rgba(232, 93, 4, 0.34);
   --fox: #E85D04;
   --fox2: #FF922B;
   --fox3: #FF6B1A;
-  --fox-soft: rgba(232, 93, 4, 0.10);
+  --fox-soft: rgba(232, 93, 4, 0.11);
   --fox-ink: #FFFFFF;
-  --ember: linear-gradient(135deg, #FF7A29 0%, #E85D04 55%, #C94600 100%);
+  --ember: linear-gradient(135deg, rgba(255, 122, 41, 0.92) 0%, rgba(232, 93, 4, 0.94) 55%, rgba(201, 70, 0, 0.96) 100%);
   --ok: #059669;
-  --ok-soft: rgba(5, 150, 105, 0.11);
+  --ok-soft: rgba(5, 150, 105, 0.12);
   --warn: #D97706;
   --err: #DC2626;
-  --err-soft: rgba(220, 38, 38, 0.09);
+  --err-soft: rgba(220, 38, 38, 0.10);
   --txt: #14161A;
   --mut: #5A616E;
+  --blob1: #FF922B;
+  --blob1-op: 0.40;
+  --blob2: #34D399;
+  --blob2-op: 0.25;
+  --dot-color: rgba(20, 22, 26, 0.08);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.78), inset 0 -1px 0 rgba(20, 22, 26, 0.04);
+  --shadow-card: 0 1px 2px rgba(20, 22, 26, 0.04), 0 12px 32px -18px rgba(20, 22, 26, 0.14);
+  --shadow-hover: 0 18px 40px -18px rgba(232, 93, 4, 0.30), 0 0 0 1px rgba(232, 93, 4, 0.28);
+  --shadow-cta: 0 10px 26px -6px rgba(232, 93, 4, 0.48), 0 0 18px rgba(255, 122, 41, 0.24);
   --safe-bottom: 16px;
   --safe-top: 0px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --shadow-card: 0 1px 2px rgba(20, 22, 26, 0.04), 0 8px 24px -16px rgba(20, 22, 26, 0.10);
-  --shadow-hover: 0 16px 36px -18px rgba(232, 93, 4, 0.26), 0 0 0 1px rgba(232, 93, 4, 0.24);
-  --shadow-cta: 0 10px 24px -8px rgba(232, 93, 4, 0.45);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #070A11;
+  --bg2: #0D121D;
+  --card: rgba(17, 23, 36, 0.62);
+  --card-solid: #111724;
+  --card-hover: rgba(24, 32, 49, 0.78);
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 138, 61, 0.48);
+  --fox: #FF8A3D;
+  --fox2: #FFB26B;
+  --fox3: #FF6B1A;
+  --fox-soft: rgba(255, 138, 61, 0.14);
+  --fox-ink: #FFFFFF;
+  --ember: linear-gradient(135deg, rgba(255, 138, 61, 0.88) 0%, rgba(255, 94, 43, 0.90) 60%, rgba(232, 93, 4, 0.94) 100%);
+  --ok: #2EF2B0;
+  --ok-soft: rgba(46, 242, 176, 0.13);
+  --warn: #FFC247;
+  --err: #FF6B81;
+  --err-soft: rgba(255, 107, 129, 0.13);
+  --txt: #F3F6FB;
+  --mut: rgba(214, 224, 240, 0.64);
+  --blob1: #FF6B1A;
+  --blob1-op: 0.28;
+  --blob2: #22D3EE;
+  --blob2-op: 0.20;
+  --dot-color: rgba(255, 255, 255, 0.075);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  --shadow-card: 0 16px 42px -22px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --shadow-hover: 0 18px 44px -16px rgba(255, 122, 41, 0.34), 0 0 28px -8px rgba(34, 211, 238, 0.24), 0 0 0 1px rgba(255, 138, 61, 0.42);
+  --shadow-cta: 0 0 28px rgba(255, 122, 41, 0.42), 0 10px 28px -8px rgba(255, 94, 43, 0.50);
 }
 
 * {
@@ -50,13 +90,14 @@ html, body {
   min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition: background-color 220ms ease, color 220ms ease;
 }
 
 button, input, textarea, select {
   font-family: "Vazirmatn", inherit;
 }
 
-/* ---------- Ambient Aurora Backdrop (inspired by alireza81880.github.io) ---------- */
+/* ---------- Ambient Aurora Backdrop ---------- */
 .aurora-bg {
   position: fixed;
   inset: 0;
@@ -64,46 +105,46 @@ button, input, textarea, select {
   overflow: hidden;
   pointer-events: none;
   background:
-    radial-gradient(900px 640px at 12% -8%, rgba(255, 146, 43, 0.22) 0%, transparent 62%),
-    radial-gradient(800px 600px at 92% 108%, rgba(16, 185, 129, 0.14) 0%, transparent 60%),
-    radial-gradient(640px 460px at 50% 45%, rgba(255, 107, 26, 0.06) 0%, transparent 65%),
+    radial-gradient(900px 640px at 14% -8%, color-mix(in srgb, var(--blob1) 24%, transparent) 0%, transparent 62%),
+    radial-gradient(820px 600px at 90% 108%, color-mix(in srgb, var(--blob2) 18%, transparent) 0%, transparent 60%),
     var(--bg);
+  transition: background 260ms ease;
 }
 
 .aurora-blob {
   position: absolute;
   border-radius: 50%;
-  filter: blur(80px);
+  filter: blur(86px);
   will-change: transform;
 }
 
 .aurora-b1 {
-  width: 52vmax;
-  height: 52vmax;
+  width: 54vmax;
+  height: 54vmax;
   top: -22vmax;
   inset-inline-start: -14vmax;
-  opacity: 0.42;
-  background: radial-gradient(circle, #FF922B, transparent 65%);
+  opacity: var(--blob1-op);
+  background: radial-gradient(circle, var(--blob1), transparent 65%);
   animation: aurora-drift-1 26s ease-in-out infinite alternate;
 }
 
 .aurora-b2 {
-  width: 48vmax;
-  height: 48vmax;
+  width: 50vmax;
+  height: 50vmax;
   bottom: -24vmax;
   inset-inline-end: -14vmax;
-  opacity: 0.26;
-  background: radial-gradient(circle, #34D399, transparent 65%);
+  opacity: var(--blob2-op);
+  background: radial-gradient(circle, var(--blob2), transparent 65%);
   animation: aurora-drift-2 32s ease-in-out infinite alternate;
 }
 
 .aurora-dots {
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(rgba(20, 22, 26, 0.075) 1px, transparent 1.25px);
+  background-image: radial-gradient(var(--dot-color) 1px, transparent 1.25px);
   background-size: 24px 24px;
-  -webkit-mask-image: radial-gradient(ellipse 75% 60% at 50% 20%, #000 18%, transparent 78%);
-  mask-image: radial-gradient(ellipse 75% 60% at 50% 20%, #000 18%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 60% at 50% 22%, #000 18%, transparent 78%);
+  mask-image: radial-gradient(ellipse 75% 60% at 50% 22%, #000 18%, transparent 78%);
 }
 
 @keyframes aurora-drift-1 {
@@ -114,7 +155,7 @@ button, input, textarea, select {
   to { transform: translate(-7vmax, -6vmax) scale(1.06); }
 }
 
-/* ---------- Core surfaces & hover gradient glow ---------- */
+/* ---------- Glass Surfaces & Gradient Hover ---------- */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -127,11 +168,11 @@ button, input, textarea, select {
   position: relative;
   overflow: hidden;
   background: var(--card);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
   border: 1px solid var(--line);
-  border-radius: 20px;
-  box-shadow: var(--shadow-card);
+  border-radius: 22px;
+  box-shadow: var(--glass-inset), var(--shadow-card);
 }
 
 .card-interactive {
@@ -150,8 +191,8 @@ button, input, textarea, select {
   opacity: 0;
   pointer-events: none;
   background:
-    radial-gradient(420px 180px at 85% 0%, rgba(255, 146, 43, 0.22), transparent 65%),
-    linear-gradient(125deg, rgba(255, 122, 41, 0.12), rgba(16, 185, 129, 0.06));
+    radial-gradient(420px 180px at 85% 0%, color-mix(in srgb, var(--fox) 26%, transparent), transparent 65%),
+    linear-gradient(125deg, color-mix(in srgb, var(--fox) 14%, transparent), color-mix(in srgb, var(--blob2) 10%, transparent));
   transition: opacity 280ms var(--ease-out);
 }
 
@@ -164,7 +205,7 @@ button, input, textarea, select {
   .card-interactive:hover {
     background: var(--card-hover);
     border-color: var(--line-strong);
-    box-shadow: var(--shadow-hover);
+    box-shadow: var(--glass-inset), var(--shadow-hover);
     transform: translateY(-2px);
   }
   .card-interactive:hover::before {
@@ -176,41 +217,51 @@ button, input, textarea, select {
   transform: scale(0.985);
 }
 
-/* ---------- Buttons with gradient hover sheen ---------- */
+/* ---------- Modern Neon-Glass Buttons ---------- */
 .ember-btn {
   position: relative;
   overflow: hidden;
   background: var(--ember);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
   color: var(--fox-ink);
   font-weight: 700;
-  border-radius: 14px;
+  border-radius: 15px;
   min-height: 48px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 0 18px;
+  padding: 0 20px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.16),
+    var(--shadow-cta);
   transition: transform 180ms var(--ease-out), box-shadow 220ms var(--ease-out), opacity 140ms ease;
   cursor: pointer;
-  border: none;
 }
 
 .ember-btn::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.28) 50%, transparent 75%);
-  transform: translateX(-110%);
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.34) 50%, transparent 80%);
+  transform: translateX(-115%);
   transition: transform 520ms var(--ease-out);
+  pointer-events: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .ember-btn:hover:not(:disabled) {
-    transform: translateY(-1px);
-    box-shadow: 0 14px 30px -10px rgba(232, 93, 4, 0.55);
+    transform: translateY(-1.5px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.52),
+      0 0 34px rgba(255, 122, 41, 0.55),
+      0 14px 32px -10px rgba(232, 93, 4, 0.62);
   }
   .ember-btn:hover:not(:disabled)::after {
-    transform: translateX(110%);
+    transform: translateX(115%);
   }
 }
 
@@ -227,11 +278,11 @@ button, input, textarea, select {
   position: relative;
   overflow: hidden;
   background: var(--card);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
   color: var(--txt);
   border: 1px solid var(--line);
-  border-radius: 13px;
+  border-radius: 14px;
   min-height: 42px;
   padding: 0 14px;
   display: inline-flex;
@@ -240,6 +291,7 @@ button, input, textarea, select {
   gap: 6px;
   font-weight: 600;
   cursor: pointer;
+  box-shadow: var(--glass-inset);
   transition:
     background 200ms ease,
     border-color 200ms ease,
@@ -249,9 +301,9 @@ button, input, textarea, select {
 
 @media (hover: hover) and (pointer: fine) {
   .ghost-btn:hover {
-    background: linear-gradient(135deg, rgba(255, 146, 43, 0.12), rgba(255, 255, 255, 0.96));
+    background: linear-gradient(135deg, var(--fox-soft), var(--card-hover));
     border-color: var(--line-strong);
-    box-shadow: 0 8px 20px -12px rgba(232, 93, 4, 0.35);
+    box-shadow: var(--glass-inset), 0 0 22px -6px color-mix(in srgb, var(--fox) 48%, transparent);
     transform: translateY(-1px);
   }
 }
@@ -263,26 +315,32 @@ button, input, textarea, select {
 .ok-btn {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.92) 0%, rgba(5, 150, 105, 0.94) 100%);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  backdrop-filter: blur(16px) saturate(170%);
   color: #FFFFFF;
   font-weight: 700;
-  border-radius: 14px;
+  border-radius: 15px;
   min-height: 46px;
   padding: 0 16px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.28);
   cursor: pointer;
-  box-shadow: 0 8px 20px -10px rgba(5, 150, 105, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 0 22px -4px rgba(16, 185, 129, 0.48);
   transition: transform 160ms var(--ease-out), box-shadow 220ms var(--ease-out), opacity 140ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .ok-btn:hover:not(:disabled) {
-    transform: translateY(-1px);
-    box-shadow: 0 12px 26px -10px rgba(5, 150, 105, 0.55);
+    transform: translateY(-1.5px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.48),
+      0 0 30px rgba(46, 242, 176, 0.50);
   }
 }
 
@@ -300,22 +358,24 @@ button, input, textarea, select {
   padding: 3px 10px;
   line-height: 1.45;
   white-space: nowrap;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 
 .pill-fox {
-  background: linear-gradient(135deg, rgba(255, 146, 43, 0.16), rgba(232, 93, 4, 0.10));
+  background: var(--fox-soft);
   color: var(--fox);
-  border: 1px solid rgba(232, 93, 4, 0.16);
+  border: 1px solid color-mix(in srgb, var(--fox) 28%, transparent);
 }
 
 .pill-ok {
-  background: linear-gradient(135deg, rgba(52, 211, 153, 0.18), rgba(5, 150, 105, 0.10));
+  background: var(--ok-soft);
   color: var(--ok);
-  border: 1px solid rgba(5, 150, 105, 0.18);
+  border: 1px solid color-mix(in srgb, var(--ok) 28%, transparent);
 }
 
 .pill-mut {
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--card);
   color: var(--mut);
   border: 1px solid var(--line);
 }
@@ -327,7 +387,9 @@ button, input, textarea, select {
 
 .input-field {
   width: 100%;
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--card);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   border: 1px solid var(--line);
   color: var(--txt);
   border-radius: 13px;
@@ -339,13 +401,15 @@ button, input, textarea, select {
 
 .input-field:focus {
   border-color: var(--fox);
-  background: #FFFFFF;
-  box-shadow: 0 0 0 3px rgba(232, 93, 4, 0.12);
+  background: var(--card-hover);
+  box-shadow: 0 0 0 3px var(--fox-soft);
 }
 
 .slot-tile {
   position: relative;
   overflow: hidden;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   transition:
     transform 160ms var(--ease-out),
     background 200ms ease,
@@ -357,7 +421,7 @@ button, input, textarea, select {
   .slot-tile:hover:not(:disabled) {
     transform: translateY(-2px);
     border-color: var(--fox) !important;
-    box-shadow: 0 10px 20px -12px rgba(232, 93, 4, 0.40);
+    box-shadow: 0 0 18px -4px color-mix(in srgb, var(--fox) 48%, transparent);
   }
 }
 
@@ -366,7 +430,7 @@ button, input, textarea, select {
 }
 
 .skeleton {
-  background: linear-gradient(90deg, rgba(20, 22, 26, 0.04) 25%, rgba(255, 146, 43, 0.10) 50%, rgba(20, 22, 26, 0.04) 75%);
+  background: linear-gradient(90deg, var(--line) 25%, var(--fox-soft) 50%, var(--line) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.25s infinite ease-in-out;
   border-radius: 14px;

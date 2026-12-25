@@ -37,6 +37,13 @@ class AppStore {
   }
 
   initTheme() {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'dark' || saved === 'light') {
+        this.applyTheme(saved);
+        return;
+      }
+    } catch { /* ignore */ }
     this.applyTheme('light');
   }
 

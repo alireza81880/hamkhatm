@@ -18,14 +18,14 @@
     {
       "binding": "DB",
       "database_name": "hamkhatm-db",
-      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "database_id": "efbb2a3a-cc8f-4b9f-9fa1-3ed166f5b5cb",
       "migrations_dir": "migrations"
     }
   ],
   "kv_namespaces": [
     {
       "binding": "KV",
-      "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+      "id": "ce64cc416f264c1392f7c008d49fb862"
     }
   ],
   "triggers": {

@@ -1,13 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { formatFaNumber } from '../lib/format';
+  import { store } from '../lib/store.svelte';
   import MiniRing from '../components/MiniRing.svelte';
   import Icon from '../components/Icon.svelte';
 
   const variants = [
-    { id: 'quiet', name: 'Quiet', axis: 'Borders over shadows, dense daily-use layout' },
-    { id: 'tactical', name: 'Tactical', axis: 'Signature ring glow, crisp stat chips' },
-    { id: 'editorial', name: 'Editorial', axis: 'Large expressive type, calm whitespace' }
+    { id: 'glass', name: 'Glass', axis: 'Frosted translucent glass, hairline borders' },
+    { id: 'neon', name: 'Neon', axis: 'Bold fox-orange + cyan tactical glow' },
+    { id: 'editorial', name: 'Editorial', axis: 'Large expressive type, glassy CTA pill' }
   ];
 
   let current = $state(0);
@@ -39,6 +40,7 @@
   }
 
   onMount(() => {
+    store.initTheme();
     const requested = parseInt(new URLSearchParams(location.search).get('v') ?? '', 10);
     current = requested >= 1 && requested <= variants.length ? requested - 1 : 0;
 
@@ -81,83 +83,118 @@
   const pct = sample.done / sample.total;
 </script>
 
-<div class="min-h-dvh px-4 pt-10 pb-28 max-w-xl mx-auto flex flex-col justify-center">
+<!-- Quick Light/Dark toggle in prototype corner -->
+<button
+  type="button"
+  class="ghost-btn !min-h-10 !w-10 !p-0 fixed top-5 left-5 z-50"
+  aria-label={store.theme === 'dark' ? 'حالت روشن' : 'حالت تاریک'}
+  onclick={() => store.toggleTheme()}
+>
+  <Icon name={store.theme === 'dark' ? 'sun' : 'moon'} size={18} />
+</button>
+
+<div class="min-h-dvh px-4 pt-12 pb-28 max-w-xl mx-auto flex flex-col justify-center">
   {#key mountKey}
     {#if current === 0}
-      <!-- Variant 1: Quiet -->
-      <section class="anim-enter rounded-xl border p-4 space-y-3" style="background: var(--card); border-color: var(--line);">
+      <!-- Variant 1: Glass (ultra clean frosted glass) -->
+      <section class="anim-enter card-surface card-interactive p-5 space-y-4">
         <div class="flex items-start justify-between gap-3">
           <div>
-            <h2 class="text-base font-bold m-0">{sample.title}</h2>
+            <span class="pill pill-fox mb-1.5">در حال برگزاری</span>
+            <h2 class="text-lg font-extrabold m-0">{sample.title}</h2>
             <p class="text-xs mt-1 m-0" style="color: var(--mut);">{sample.niyat}</p>
           </div>
-          <span class="pill pill-mut shrink-0 tabular-nums">{formatFaNumber(sample.daysLeft)} روز مانده</span>
+          <MiniRing progress={pct} size={62} />
         </div>
 
         <div class="space-y-1.5">
           <div class="flex justify-between text-xs tabular-nums" style="color: var(--mut);">
-            <span>{formatFaNumber(sample.done)} از {formatFaNumber(sample.total)} جزء انجام شده</span>
-            <span style="color: var(--txt); font-weight: 700;">{formatFaNumber(Math.round(pct * 100))}٪</span>
+            <span>{formatFaNumber(sample.done)} از {formatFaNumber(sample.total)} جزء</span>
+            <span style="color: var(--txt); font-weight: 700;">{formatFaNumber(sample.daysLeft)} روز مانده</span>
           </div>
-          <div class="h-1.5 rounded-full overflow-hidden" style="background: var(--bg2);">
-            <div class="h-full rounded-full" style="width: {pct * 100}%; background: var(--fox); transition: width 240ms var(--ease-out);"></div>
+          <div class="h-2 rounded-full overflow-hidden" style="background: var(--line);">
+            <div
+              class="h-full rounded-full"
+              style="width: {pct * 100}%; background: var(--ember); transition: width 260ms var(--ease-out);"
+            ></div>
           </div>
         </div>
 
-        <div class="flex items-center justify-between pt-1">
-          <span class="text-xs tabular-nums" style="color: var(--mut);">{formatFaNumber(sample.participants)} نفر همراه</span>
-          <a href="/" class="text-xs font-bold no-underline" style="color: var(--fox);">بازگشت به برنامه ←</a>
+        <div class="flex gap-2.5 pt-1">
+          <a href="/" class="ember-btn flex-1 no-underline">
+            <Icon name="plus" size={16} />
+            ورود به ختم
+          </a>
+          <a href="/" class="ghost-btn no-underline">دعوت</a>
         </div>
       </section>
     {:else if current === 1}
-      <!-- Variant 2: Tactical -->
-      <section class="anim-pop card-surface p-5 relative overflow-hidden space-y-4">
-        <div
-          class="absolute -top-14 -left-14 w-40 h-40 rounded-full opacity-20 pointer-events-none"
-          style="background: var(--fox); filter: blur(34px);"
-        ></div>
+      <!-- Variant 2: Neon Tactical (Foxhole obsidian + glowing neon ring/buttons) -->
+      <section
+        class="anim-pop relative overflow-hidden rounded-3xl p-6 space-y-5"
+        style="
+          background: {store.theme === 'dark'
+            ? 'linear-gradient(155deg, rgba(19, 27, 46, 0.82), rgba(10, 14, 24, 0.90))'
+            : 'linear-gradient(155deg, rgba(255, 255, 255, 0.86), rgba(255, 244, 235, 0.82))'};
+          -webkit-backdrop-filter: blur(24px) saturate(180%);
+          backdrop-filter: blur(24px) saturate(180%);
+          border: 1px solid color-mix(in srgb, var(--fox) 42%, var(--line));
+          box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, {store.theme === 'dark' ? '0.18' : '0.85'}),
+            0 0 42px -12px color-mix(in srgb, var(--fox) 50%, transparent),
+            0 0 60px -24px color-mix(in srgb, var(--blob2) 45%, transparent);
+        "
+      >
         <div class="flex items-center gap-4">
-          <MiniRing progress={pct} size={68} />
+          <div class="rounded-full p-1" style="box-shadow: 0 0 26px -4px color-mix(in srgb, var(--fox) 60%, transparent);">
+            <MiniRing progress={pct} size={72} />
+          </div>
           <div class="min-w-0 flex-1">
-            <span class="pill pill-fox mb-1">در حال برگزاری</span>
-            <h2 class="text-lg font-bold m-0 truncate">{sample.title}</h2>
+            <span class="pill pill-ok mb-1.5">● زنده • {formatFaNumber(sample.participants)} همراه</span>
+            <h2 class="text-xl font-extrabold m-0 truncate">{sample.title}</h2>
             <p class="text-xs mt-0.5 m-0 truncate" style="color: var(--mut);">{sample.niyat}</p>
           </div>
         </div>
-        <div class="grid grid-cols-3 gap-2 text-center">
-          <div class="rounded-xl p-2.5" style="background: var(--bg2);">
-            <div class="text-base font-bold tabular-nums" style="color: var(--ok);">{formatFaNumber(sample.done)}</div>
-            <div class="text-[11px]" style="color: var(--mut);">انجام‌شده</div>
+
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <div class="rounded-2xl p-3" style="background: var(--ok-soft); border: 1px solid color-mix(in srgb, var(--ok) 28%, transparent);">
+            <div class="text-lg font-extrabold tabular-nums" style="color: var(--ok);">{formatFaNumber(sample.done)}</div>
+            <div class="text-[11px]" style="color: var(--mut);">تاییدشده</div>
           </div>
-          <div class="rounded-xl p-2.5" style="background: var(--bg2);">
-            <div class="text-base font-bold tabular-nums" style="color: var(--fox2);">{formatFaNumber(sample.total - sample.done)}</div>
+          <div class="rounded-2xl p-3" style="background: var(--fox-soft); border: 1px solid color-mix(in srgb, var(--fox) 28%, transparent);">
+            <div class="text-lg font-extrabold tabular-nums" style="color: var(--fox);">{formatFaNumber(sample.total - sample.done)}</div>
             <div class="text-[11px]" style="color: var(--mut);">باقی‌مانده</div>
           </div>
-          <div class="rounded-xl p-2.5" style="background: var(--bg2);">
-            <div class="text-base font-bold tabular-nums">{formatFaNumber(sample.participants)}</div>
+          <div class="rounded-2xl p-3" style="background: var(--card); border: 1px solid var(--line);">
+            <div class="text-lg font-extrabold tabular-nums">{formatFaNumber(sample.participants)}</div>
             <div class="text-[11px]" style="color: var(--mut);">همراه</div>
           </div>
         </div>
-        <div class="flex gap-2">
-          <a href="/" class="ember-btn flex-1 fox-glow no-underline">
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <a href="/" class="ember-btn no-underline">
             <Icon name="plus" size={16} />
             ورود به ختم
+          </a>
+          <a href="/" class="ok-btn no-underline">
+            <Icon name="check" size={16} />
+            تایید سریع
           </a>
         </div>
       </section>
     {:else}
-      <!-- Variant 3: Editorial -->
-      <section class="anim-enter py-8 px-6 rounded-2xl border space-y-6 text-center" style="background: var(--card); border-color: var(--line);">
-        <div class="text-xs font-medium tracking-wide" style="color: var(--fox2);">نیت: {sample.niyat}</div>
-        <h2 class="text-3xl font-bold leading-snug m-0">{sample.title}</h2>
-        <div class="text-5xl font-bold tabular-nums" style="color: var(--txt);">
-          {formatFaNumber(sample.done)}<span class="text-xl font-normal" style="color: var(--mut);"> / {formatFaNumber(sample.total)}</span>
+      <!-- Variant 3: Editorial Glass -->
+      <section class="anim-enter card-surface card-interactive py-9 px-6 space-y-5 text-center">
+        <div class="text-xs font-bold tracking-wide" style="color: var(--fox);">نیت: {sample.niyat}</div>
+        <h2 class="text-3xl font-extrabold leading-snug m-0">{sample.title}</h2>
+        <div class="text-5xl font-extrabold tabular-nums" style="color: var(--txt);">
+          {formatFaNumber(sample.done)}<span class="text-xl font-medium" style="color: var(--mut);"> / {formatFaNumber(sample.total)} جزء</span>
         </div>
         <p class="text-sm leading-relaxed max-w-sm mx-auto m-0" style="color: var(--mut);">
-          {formatFaNumber(sample.participants)} نفر از دوستان و خانواده در این ختم همراه شده‌اند و {formatFaNumber(sample.daysLeft)} روز تا پایان مهلت باقی است.
+          {formatFaNumber(sample.participants)} نفر همراه شده‌اند و {formatFaNumber(sample.daysLeft)} روز تا پایان مهلت باقی است.
         </p>
-        <div class="pt-2">
-          <a href="/" class="ember-btn fox-glow no-underline px-8">برگشت به برنامه اصلی</a>
+        <div class="pt-2 flex justify-center gap-2.5">
+          <a href="/" class="ember-btn no-underline px-7">برگشت به برنامه اصلی</a>
         </div>
       </section>
     {/if}
