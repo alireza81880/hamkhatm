@@ -14,6 +14,10 @@
   import Me from './routes/Me.svelte';
   import Done from './routes/Done.svelte';
   import Settings from './routes/Settings.svelte';
+  import Recurring from './routes/Recurring.svelte';
+  import Memorials from './routes/Memorials.svelte';
+  import Recap from './routes/Recap.svelte';
+  import Tasbih from './routes/Tasbih.svelte';
   import HeroCardPicker from './prototypes/HeroCardPicker.svelte';
   import BrandMark from './components/BrandMark.svelte';
 
@@ -37,8 +41,12 @@
       store.templates = DEMO_TEMPLATES;
       store.authState = 'ready';
 
-      const kParam = new URLSearchParams(window.location.search).get('k');
-      if (kParam) {
+      const params = new URLSearchParams(window.location.search);
+      const startParam = params.get('startapp');
+      const kParam = params.get('k');
+      if (startParam) {
+        store.openStartParam(startParam);
+      } else if (kParam) {
         store.navigate({ name: 'khatm', id: kParam }, true);
       }
     };
@@ -59,7 +67,7 @@
         api.getTemplates().then((t) => (store.templates = t)).catch(() => {});
 
         if (sess.start_param) {
-          store.navigate({ name: 'khatm', id: sess.start_param }, true);
+          store.openStartParam(sess.start_param);
         }
       } catch {
         startLocalMode();
@@ -102,9 +110,9 @@
       {:else if store.route.name === 'templates'}
         <Templates />
       {:else if store.route.name === 'create'}
-        <Create templateId={store.route.templateId} />
+        <Create templateId={store.route.templateId} title={store.route.title} niyat={store.route.niyat} />
       {:else if store.route.name === 'khatm'}
-        <KhatmDetail id={store.route.id} />
+        <KhatmDetail id={store.route.id} chainNext={store.route.chainNext} />
       {:else if store.route.name === 'me'}
         <Me />
       {:else if store.route.name === 'done'}
@@ -118,6 +126,14 @@
         />
       {:else if store.route.name === 'settings'}
         <Settings />
+      {:else if store.route.name === 'recurring'}
+        <Recurring />
+      {:else if store.route.name === 'memorials'}
+        <Memorials />
+      {:else if store.route.name === 'recap'}
+        <Recap />
+      {:else if store.route.name === 'tasbih'}
+        <Tasbih khatmId={store.route.khatmId} />
       {/if}
     {/if}
   </main>

@@ -103,7 +103,10 @@ export async function verifyEitaaInitData(
   };
 
   const rawStartParam = params.get('start_param') ?? undefined;
-  const startParam = rawStartParam && /^k_[a-z0-9]{10}$/.test(rawStartParam) ? rawStartParam : undefined;
+  const startParam =
+    rawStartParam && /^(k_[a-z0-9]{10}|chain_k_[a-z0-9]{10}_\d{1,3})$/.test(rawStartParam)
+      ? rawStartParam
+      : undefined;
 
   return { user, startParam, authDate };
 }

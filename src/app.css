@@ -434,6 +434,7 @@ button:disabled {
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
 
+.pill.cursor-pointer[aria-pressed="true"],
 .filter-chip[aria-pressed="true"],
 .segment-button[aria-pressed="true"],
 .visibility-toggle[aria-pressed="true"] {
@@ -595,6 +596,338 @@ button:disabled {
   background: var(--brand-soft);
 }
 
+/* ---------- 2026 social & ritual modules ---------- */
+
+.occ-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brand-soft);
+  color: var(--brand);
+  border: 1px solid color-mix(in srgb, var(--brand-neon) 28%, var(--line));
+  box-shadow: 0 0 18px -10px var(--brand-glow);
+}
+
+.occasion-banner {
+  background:
+    radial-gradient(400px 160px at 100% 0%, color-mix(in srgb, var(--brand-neon) 14%, transparent), transparent 70%),
+    var(--card);
+}
+
+.quick-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 84px;
+  padding: 10px 4px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  color: var(--txt);
+  text-align: center;
+}
+
+.quick-tool-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+/* Modal / share card */
+.modal-backdrop {
+  background: rgba(3, 10, 7, 0.64);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  animation: fade-in 160ms ease both;
+}
+
+.modal-panel {
+  animation: enter-up 220ms var(--ease-out) both;
+}
+
+.share-card-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+}
+
+.share-card-frame canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, var(--brand-neon) 32%, var(--line));
+  box-shadow: 0 0 32px -14px var(--brand-glow);
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Niyat wall + Amin */
+.niyat-item {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--brand-neon) 16%, var(--line));
+  background: color-mix(in srgb, var(--card) 48%, transparent);
+}
+
+.niyat-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--brand);
+  background: var(--brand-soft);
+  border: 1px solid color-mix(in srgb, var(--brand-neon) 34%, var(--line));
+}
+
+.niyat-quote {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--txt);
+  padding-inline-start: 8px;
+  border-inline-start: 2px solid color-mix(in srgb, var(--brand-neon) 46%, transparent);
+}
+
+.amin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--brand-neon) 32%, var(--line));
+  background: color-mix(in srgb, var(--card) 52%, transparent);
+  color: var(--mut);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 120ms ease;
+}
+
+.amin-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .amin-btn:hover:not(:disabled) {
+    border-color: var(--line-strong);
+    background: color-mix(in srgb, var(--brand-neon) 14%, transparent);
+    color: var(--brand);
+    box-shadow: 0 0 20px -10px var(--brand-glow);
+  }
+}
+
+.amin-btn[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--brand-neon) 66%, var(--line));
+  background: color-mix(in srgb, var(--brand-neon) 16%, transparent);
+  color: var(--brand);
+  box-shadow: 0 0 22px -10px var(--brand-glow), var(--glass-inset);
+}
+
+.amin-count {
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 10.5px;
+  line-height: 1.7;
+}
+
+/* Live zikr room */
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-inline-end: 5px;
+  background: #ff4d6a;
+  box-shadow: 0 0 10px #ff4d6a;
+  animation: live-blink 1.8s ease-in-out infinite;
+  vertical-align: middle;
+}
+
+@keyframes live-blink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.82); }
+}
+
+.zikr-panel {
+  background: color-mix(in srgb, var(--card) 58%, transparent);
+}
+
+.zikr-ring-wrap {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  max-width: 100%;
+}
+
+.zikr-live .zikr-ring-wrap,
+.zikr-ring-wrap.zikr-live {
+  filter: drop-shadow(0 0 16px color-mix(in srgb, var(--brand-glow) 70%, transparent));
+}
+
+.zikr-ring-arc {
+  transition: stroke-dashoffset 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.zikr-pulse {
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  border: 2px solid var(--brand-neon);
+  pointer-events: none;
+  animation: zikr-pulse-out 620ms ease-out forwards;
+}
+
+@keyframes zikr-pulse-out {
+  from { transform: scale(0.82); opacity: 0.85; box-shadow: 0 0 24px var(--brand-glow); }
+  to { transform: scale(1.18); opacity: 0; box-shadow: 0 0 48px var(--brand-glow); }
+}
+
+.chain-banner {
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, var(--brand-neon) 42%, var(--line));
+  background:
+    radial-gradient(300px 140px at 100% 0%, color-mix(in srgb, var(--brand-neon) 16%, transparent), transparent 72%),
+    color-mix(in srgb, var(--card) 70%, transparent);
+  box-shadow: 0 0 28px -16px var(--brand-glow), var(--glass-inset);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  backdrop-filter: blur(18px) saturate(155%);
+}
+
+.chain-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--card) 44%, transparent);
+}
+
+.chain-node {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--brand-soft);
+  font-size: 13px;
+}
+
+.chain-target {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-neon) 42%, transparent), 0 0 24px -10px var(--brand-glow) !important;
+}
+
+/* Haptic tasbih */
+.tasbih-wrap {
+  width: 220px;
+  height: 220px;
+  max-width: 100%;
+  isolation: isolate;
+}
+
+.tasbih-wrap::before {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  z-index: -1;
+  background: radial-gradient(circle, color-mix(in srgb, var(--brand-neon) 26%, transparent), transparent 68%);
+  animation: tasbih-breathe 3.6s ease-in-out infinite;
+}
+
+.tasbih-complete::before {
+  background: radial-gradient(circle, color-mix(in srgb, var(--ok) 34%, transparent), transparent 68%);
+}
+
+@keyframes tasbih-breathe {
+  0%, 100% { transform: scale(0.9); opacity: 0.55; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+
+.tasbih-arc {
+  transition: stroke-dashoffset 180ms ease-out;
+}
+
+.tasbih-button {
+  position: relative;
+  z-index: 1;
+  width: 172px;
+  height: 172px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--brand-neon) 44%, var(--line));
+  background:
+    radial-gradient(circle at 32% 24%, color-mix(in srgb, var(--brand-neon) 18%, transparent), transparent 58%),
+    color-mix(in srgb, var(--card) 78%, transparent);
+  box-shadow: var(--glass-inset), 0 0 28px -12px var(--brand-glow);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--txt);
+  transition: transform 110ms ease, box-shadow 160ms ease, border-color 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.tasbih-button:active {
+  transform: scale(0.955);
+  border-color: var(--brand-neon);
+  box-shadow: var(--glass-inset), 0 0 36px -8px var(--brand-glow);
+}
+
+/* Recap */
+.recap-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--brand-neon) 16%, var(--line));
+  background: color-mix(in srgb, var(--card) 44%, transparent);
+}
+
+.recap-value {
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-label {
+  font-size: 11px;
+  color: var(--mut);
+}
+
 :focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 3px;
@@ -606,7 +939,12 @@ button:disabled {
   .confetti-dot,
   .anim-enter,
   .anim-stagger,
-  .anim-pop {
+  .anim-pop,
+  .live-dot,
+  .zikr-pulse,
+  .tasbih-wrap::before,
+  .modal-backdrop,
+  .modal-panel {
     animation: none !important;
   }
 

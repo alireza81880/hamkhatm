@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { api, type Khatm, type PublicStats, type Claim } from '../lib/api';
+  import { api, type Khatm, type PublicStats, type Claim, type Occasion } from '../lib/api';
   import { store } from '../lib/store.svelte';
   import { formatFaNumber, formatDeadline } from '../lib/format';
+  import { formatJalaliWithTime, countdownLabel } from '../../shared/temporal';
   import Icon from '../components/Icon.svelte';
   import BrandMark from '../components/BrandMark.svelte';
   import MiniRing from '../components/MiniRing.svelte';
@@ -11,19 +12,37 @@
   let stats = $state<PublicStats | null>(null);
   let myKhatms = $state<Khatm[]>([]);
   let myClaims = $state<Claim[]>([]);
+  let occasions = $state<Occasion[]>([]);
 
   const activeClaims = $derived(myClaims.filter((c) => c.state === 'active' && c.khatm_status === 'open'));
+  const nextOccasion = $derived(occasions[0] ?? null);
+
+  const tools = [
+    { key: 'tasbih', label: 'تسبیح هپتیک', icon: 'beads', hint: 'شمارش با لرزش' },
+    { key: 'recap', label: 'مرور معنوی', icon: 'scroll', hint: 'کارنامهٔ من' },
+    { key: 'memorials', label: 'یادبودها', icon: 'candle', hint: 'سالگرد عزیزان' },
+    { key: 'recurring', label: 'تکرارشونده', icon: 'calendar', hint: 'هر شب جمعه' }
+  ] as const;
+
+  function openTool(key: (typeof tools)[number]['key']) {
+    if (key === 'tasbih') store.navigate({ name: 'tasbih' });
+    else if (key === 'recap') store.navigate({ name: 'recap' });
+    else if (key === 'memorials') store.navigate({ name: 'memorials' });
+    else store.navigate({ name: 'recurring' });
+  }
 
   onMount(async () => {
     try {
-      const [s, k, c] = await Promise.all([
+      const [s, k, c, occ] = await Promise.all([
         api.getStatsPublic().catch(() => null),
         api.getMyKhatms().catch(() => []),
-        api.getMyClaims().catch(() => [])
+        api.getMyClaims().catch(() => []),
+        api.getOccasions().catch(() => [] as Occasion[])
       ]);
       stats = s;
       myKhatms = k;
       myClaims = c;
+      occasions = occ;
     } finally {
       loading = false;
     }
@@ -79,6 +98,66 @@
         <span>اکسپلور</span>
       </button>
     </div>
+  </section>
+
+  <!-- Next occasion -->
+  {#if nextOccasion}
+    <section class="card-surface p-4 occasion-banner">
+      <div class="flex items-start gap-3">
+        <div class="occ-icon shrink-0">
+          <Icon name={nextOccasion.icon} size={20} />
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <strong class="text-sm">{nextOccasion.title}</strong>
+            <span class="pill pill-fox text-[10px]">{countdownLabel(nextOccasion.next_at)}</span>
+          </div>
+          <p class="text-[11px] mt-1 m-0" style="color: var(--mut);">{nextOccasion.subtitle}</p>
+          <div class="text-[10.5px] mt-0.5" style="color: var(--mut);">{formatJalaliWithTime(nextOccasion.next_at)}</div>
+          <div class="flex flex-wrap gap-2 mt-2.5">
+            <button
+              type="button"
+              class="ember-btn !min-h-9 !px-3 text-[11px]"
+              onclick={() =>
+                store.navigate({
+                  name: 'create',
+                  templateId: nextOccasion.template_id,
+                  title: nextOccasion.suggested_title,
+                  niyat: nextOccasion.suggested_niyat
+                })}
+            >
+              <Icon name="plus" size={14} />
+              ساخت ختم مناسبت
+            </button>
+            <button
+              type="button"
+              class="ghost-btn !min-h-9 !px-3 text-[11px]"
+              onclick={() => store.navigate({ name: 'recurring' })}
+            >
+              <Icon name="calendar" size={14} />
+              تکرارشونده
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  {/if}
+
+  <!-- Quick tools: tasbih, recap, memorials, recurring -->
+  <section class="grid grid-cols-4 gap-2" aria-label="ابزارهای معنوی">
+    {#each tools as tool (tool.key)}
+      <button
+        type="button"
+        class="card-surface card-interactive quick-tool"
+        onclick={() => openTool(tool.key)}
+      >
+        <span class="quick-tool-icon">
+          <Icon name={tool.icon} size={19} />
+        </span>
+        <span class="text-[11px] font-bold leading-tight">{tool.label}</span>
+        <span class="text-[9.5px] leading-tight" style="color: var(--mut);">{tool.hint}</span>
+      </button>
+    {/each}
   </section>
 
   <!-- Public aggregate stats -->

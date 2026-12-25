@@ -5,11 +5,15 @@ export type Route =
   | { name: 'home' }
   | { name: 'explore' }
   | { name: 'templates' }
-  | { name: 'create'; templateId: string }
-  | { name: 'khatm'; id: string }
+  | { name: 'create'; templateId: string; title?: string; niyat?: string }
+  | { name: 'khatm'; id: string; chainNext?: number }
   | { name: 'done'; id: string; title: string; shareUrl: string; participants: number; doneCount: number; unit: string }
   | { name: 'me' }
-  | { name: 'settings' };
+  | { name: 'settings' }
+  | { name: 'recurring' }
+  | { name: 'memorials' }
+  | { name: 'recap' }
+  | { name: 'tasbih'; khatmId?: string };
 
 export interface ToastItem {
   id: number;
@@ -60,6 +64,21 @@ class AppStore {
     try {
       localStorage.setItem(THEME_KEY, mode);
     } catch { /* ignore */ }
+  }
+
+  /** Opens `startapp` deep links: `k_<id>` or `chain_<khatmId>_<partIdx>`. */
+  openStartParam(param: string | null | undefined): boolean {
+    if (!param) return false;
+    if (/^k_[a-z0-9]{10}$/.test(param)) {
+      this.navigate({ name: 'khatm', id: param }, true);
+      return true;
+    }
+    const chain = /^chain_(k_[a-z0-9]{10})(?:_(\d+))?$/.exec(param);
+    if (chain) {
+      this.navigate({ name: 'khatm', id: chain[1], chainNext: chain[2] ? Number(chain[2]) : undefined }, true);
+      return true;
+    }
+    return false;
   }
 
   navigate(route: Route, replace = false) {

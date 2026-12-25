@@ -44,6 +44,8 @@ export interface EitaaWebApp {
     notificationOccurred: (type: 'error' | 'success' | 'warning') => void;
     selectionChanged: () => void;
   };
+  downloadFile?: (params: { url: string; file_name?: string }) => void;
+  share?: (url: string, text?: string) => void;
 }
 
 declare global {

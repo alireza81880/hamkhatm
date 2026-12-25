@@ -28,9 +28,29 @@
 </script>
 
 <div class="space-y-4">
-  <header class="pt-2">
+  <header class="pt-2 flex items-center justify-between gap-2">
     <h1 class="page-title">داشبورد من</h1>
+    <span class="pill pill-mut text-[10px]">{store.user?.first_name ?? 'همراه'}</span>
   </header>
+
+  <div class="grid grid-cols-4 gap-2" aria-label="ابزارهای معنوی">
+    <button type="button" class="card-surface card-interactive quick-tool" onclick={() => store.navigate({ name: 'recap' })}>
+      <span class="quick-tool-icon"><Icon name="scroll" size={18} /></span>
+      <span class="text-[10.5px] font-bold">کارنامه</span>
+    </button>
+    <button type="button" class="card-surface card-interactive quick-tool" onclick={() => store.navigate({ name: 'memorials' })}>
+      <span class="quick-tool-icon"><Icon name="candle" size={18} /></span>
+      <span class="text-[10.5px] font-bold">یادبودها</span>
+    </button>
+    <button type="button" class="card-surface card-interactive quick-tool" onclick={() => store.navigate({ name: 'recurring' })}>
+      <span class="quick-tool-icon"><Icon name="calendar" size={18} /></span>
+      <span class="text-[10.5px] font-bold">تکرارشونده</span>
+    </button>
+    <button type="button" class="card-surface card-interactive quick-tool" onclick={() => store.navigate({ name: 'tasbih' })}>
+      <span class="quick-tool-icon"><Icon name="beads" size={18} /></span>
+      <span class="text-[10.5px] font-bold">تسبیح</span>
+    </button>
+  </div>
 
   <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl" style="background: var(--bg2); border: 1px solid var(--line);">
     <button
@@ -84,10 +104,16 @@
           >
             <div class="min-w-0">
               <div class="font-bold text-sm truncate">{c.khatm_title}</div>
-              <div class="flex items-center gap-2 mt-1">
+              <div class="flex flex-wrap items-center gap-2 mt-1">
                 <span class="pill pill-fox">{c.part_label ?? `${formatFaNumber(c.pledged)} ${c.khatm_unit ?? ''}`}</span>
+                {#if c.niyabat_for}
+                  <span class="pill pill-mut"><Icon name="gift" size={11} /> نیابت از {c.niyabat_for}</span>
+                {/if}
                 <span class="text-[11px]" style="color: var(--mut);">{formatRelativeTime(c.created_at)}</span>
               </div>
+              {#if c.niyat}
+                <div class="text-[11px] mt-1 truncate" style="color: var(--mut);">«{c.niyat}»</div>
+              {/if}
             </div>
             <Icon name="arrow-left" size={18} />
           </button>
@@ -145,7 +171,13 @@
                 <span class="text-xs" style="color: var(--mut);">
                   {c.part_label ?? `${formatFaNumber(c.done || c.pledged)} ${c.khatm_unit ?? ''}`}
                 </span>
+                {#if c.niyabat_for}
+                  <span class="pill pill-mut"><Icon name="gift" size={11} /> از {c.niyabat_for}</span>
+                {/if}
               </div>
+              {#if c.niyat}
+                <div class="text-[11px] mt-1 truncate" style="color: var(--mut);">«{c.niyat}»</div>
+              {/if}
             </div>
             <Icon name="arrow-left" size={18} />
           </button>

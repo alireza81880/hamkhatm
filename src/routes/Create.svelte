@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { api, type ApiError } from '../lib/api';
   import { store } from '../lib/store.svelte';
   import { hapticNotify } from '../lib/eitaa';
@@ -6,13 +7,15 @@
 
   interface Props {
     templateId: string;
+    title?: string;
+    niyat?: string;
   }
-  let { templateId }: Props = $props();
+  let { templateId, title: initialTitle, niyat: initialNiyat }: Props = $props();
 
   const tpl = $derived(store.templates.find((t) => t.id === templateId));
 
-  let title = $state('');
-  let niyat = $state('');
+  let title = $state(untrack(() => initialTitle ?? ''));
+  let niyat = $state(untrack(() => initialNiyat ?? ''));
   let description = $state('');
   let unit = $state('');
   let targetCount = $state(14000);

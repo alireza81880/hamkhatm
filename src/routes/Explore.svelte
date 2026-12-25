@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { api, type Khatm } from '../lib/api';
+  import { api, type Khatm, type Occasion } from '../lib/api';
   import { store } from '../lib/store.svelte';
   import { formatFaNumber, formatDeadline } from '../lib/format';
+  import { countdownLabel } from '../../shared/temporal';
   import MiniRing from '../components/MiniRing.svelte';
   import Icon from '../components/Icon.svelte';
 
@@ -10,6 +11,7 @@
   let items = $state<Khatm[]>([]);
   let filterType = $state<string>('');
   let query = $state('');
+  let nextOccasion = $state<Occasion | null>(null);
 
   const filters = [
     { value: '', label: 'همه' },
@@ -31,6 +33,10 @@
 
   onMount(() => {
     loadExplore();
+    api
+      .getOccasions()
+      .then((occ) => (nextOccasion = occ[0] ?? null))
+      .catch(() => {});
   });
 
   function setFilter(val: string) {
@@ -60,6 +66,30 @@
       <Icon name={store.theme === 'dark' ? 'sun' : 'moon'} size={18} />
     </button>
   </header>
+
+  <!-- Next occasion countdown -->
+  {#if nextOccasion}
+    <button
+      type="button"
+      class="card-surface card-interactive w-full p-3 flex items-center gap-3 text-right cursor-pointer"
+      onclick={() =>
+        store.navigate({
+          name: 'create',
+          templateId: nextOccasion!.template_id,
+          title: nextOccasion!.suggested_title,
+          niyat: nextOccasion!.suggested_niyat
+        })}
+    >
+      <span class="occ-icon shrink-0">
+        <Icon name={nextOccasion.icon} size={18} />
+      </span>
+      <span class="min-w-0 flex-1">
+        <span class="block text-xs font-extrabold truncate">{nextOccasion.title}</span>
+        <span class="block text-[10.5px] mt-0.5" style="color: var(--mut);">{nextOccasion.subtitle}</span>
+      </span>
+      <span class="pill pill-fox text-[10px] shrink-0">{countdownLabel(nextOccasion.next_at)}</span>
+    </button>
+  {/if}
 
   <!-- Search -->
   <form

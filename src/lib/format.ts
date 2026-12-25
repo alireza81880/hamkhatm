@@ -48,6 +48,12 @@ export function activityLabel(kind: string, meta: Record<string, unknown> | null
       return label ? `${label} را رها کرد` : 'سهم خود را رها کرد';
     case 'claim_reverted':
       return label ? `تکمیل ${label} را برگرداند` : 'انجام سهم را برگرداند';
+    case 'chain_passed': {
+      const nextName = meta?.next_name ? String(meta.next_name) : '';
+      return nextName
+        ? `${label ? `${label} را ` : 'باتون زنجیره را '}به ${nextName} پاس داد`
+        : 'باتون زنجیره را پاس داد';
+    }
     case 'khatm_completed':
       return 'ختم تکمیل شد';
     case 'khatm_closed':

@@ -2,6 +2,9 @@
   import { formatFaNumber } from '../lib/format';
   import { shareTextOrUrl } from '../lib/eitaa';
   import { store } from '../lib/store.svelte';
+  import { formatJalali } from '../../shared/temporal';
+  import type { ShareCardOptions } from '../lib/share-card';
+  import ShareCardModal from '../components/ShareCardModal.svelte';
   import Icon from '../components/Icon.svelte';
 
   interface Props {
@@ -14,6 +17,30 @@
   }
 
   let { id, title, shareUrl, participants, doneCount, unit }: Props = $props();
+
+  let certOptions = $state<ShareCardOptions | null>(null);
+  const certShareText = $derived(
+    `📜 گواهی تکمیل ختم «${title}»\n` +
+      `${formatFaNumber(doneCount)} ${unit} با همراهی ${formatFaNumber(participants)} نفر.\n` +
+      `قبول باشد؛ خدا خیرتان دهد.\n` +
+      shareUrl
+  );
+
+  function openCertificate() {
+    certOptions = {
+      kind: 'certificate',
+      badge: 'گواهی تکمیل ختم',
+      title: `ختم «${title}» تکمیل شد`,
+      subtitle: `با همراهی ${formatFaNumber(participants)} نفر`,
+      lines: [
+        { label: 'عنوان ختم', value: title },
+        { label: 'مجموع', value: `${formatFaNumber(doneCount)} ${unit}` },
+        { label: 'همراهان', value: `${formatFaNumber(participants)} نفر` },
+        { label: 'تاریخ تکمیل', value: formatJalali(Math.floor(Date.now() / 1000)) }
+      ],
+      footer: 'هم‌نوا — ختم و ذکر گروهی'
+    };
+  }
 
   const colors = ['var(--brand)', '#66B88A', 'var(--ok)', '#A5D7B5', '#C9E6D0'];
   const confetti = Array.from({ length: 18 }, (_, i) => ({
@@ -70,6 +97,10 @@
       <Icon name="share" size={18} />
       اشتراک نتیجه در گروه
     </button>
+    <button type="button" class="ghost-btn w-full" onclick={openCertificate}>
+      <Icon name="scroll" size={18} />
+      ساخت گواهی تکمیل قابل اشتراک
+    </button>
     <button type="button" class="ghost-btn w-full" onclick={() => store.navigate({ name: 'khatm', id }, true)}>
       مشاهده صفحه ختم
     </button>
@@ -78,3 +109,12 @@
     </button>
   </div>
 </div>
+
+<ShareCardModal
+  options={certOptions}
+  shareTitle="گواهی تکمیل ختم"
+  shareText={certShareText}
+  shareUrl={shareUrl}
+  fileName={`hamkhatm-certificate-${id}.png`}
+  onclose={() => (certOptions = null)}
+/>

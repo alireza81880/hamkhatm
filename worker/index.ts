@@ -11,12 +11,30 @@ import {
   reminderSchema,
   reportSchema,
   khatmIdRegex,
+  zikrRoomIdRegex,
+  recurringIdRegex,
+  memorialIdRegex,
+  zikrRoomCreateSchema,
+  zikrTickSchema,
+  recurringCreateSchema,
+  recurringPatchSchema,
+  memorialCreateSchema,
+  memorialPatchSchema,
   generateId,
   nowSec
 } from './validate';
 import { verifyEitaaInitData, createSession, getSession, checkRateLimit } from './auth';
 import { buildShareUrl, sendWelcomeIfNeeded, sendCompletionMessage } from './eitaa';
 import { runScheduled } from './cron';
+import { createKhatmFromTemplate } from './khatm-service';
+import {
+  getUpcomingOccasions,
+  nextRecurringRun,
+  nextAnniversaryTehran,
+  gregorianToJalali,
+  tehranDateParts,
+  type RecurrenceFrequency
+} from '../shared/temporal';
 
 type AppEnv = {
   Bindings: Env;
@@ -24,11 +42,6 @@ type AppEnv = {
 };
 
 const app = new Hono<AppEnv>();
-
-const PERSIAN_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
-function toFaDigits(n: number): string {
-  return String(n).replace(/\d/g, (d) => PERSIAN_DIGITS[Number(d)]);
-}
 
 function errorJson(c: Context<AppEnv>, status: 400 | 401 | 403 | 404 | 409 | 422 | 429 | 500, code: string, message: string) {
   return c.json({ code, message }, status);
@@ -200,6 +213,10 @@ app.get('/api/v1/templates', async (c) => {
   return c.json(results);
 });
 
+app.get('/api/v1/occasions', (c) => {
+  return c.json(getUpcomingOccasions(nowSec(), 120));
+});
+
 app.get('/api/v1/explore', async (c) => {
   const filterType = c.req.query('type') ?? '';
   const query = (c.req.query('q') ?? '').trim();
@@ -271,6 +288,7 @@ api.get('/me/claims', async (c) => {
   const { results } = await c.env.DB.prepare(
     `SELECT
       c.id, c.khatm_id, c.part_id, c.pledged, c.done, c.state, c.created_at, c.done_at,
+      c.niyabat_for, c.niyat, c.amin_count, c.next_name,
       k.title AS khatm_title, k.type AS khatm_type, k.status AS khatm_status, k.unit AS khatm_unit, k.deadline AS khatm_deadline,
       p.label AS part_label
      FROM claims c
@@ -284,6 +302,88 @@ api.get('/me/claims', async (c) => {
     .all();
 
   return c.json(results);
+});
+
+api.get('/me/recap', async (c) => {
+  const user = c.get('user');
+  const days = Math.min(3650, Math.max(1, parseInt(c.req.query('days') || '30', 10) || 30));
+  const now = nowSec();
+  const from = now - days * 86400;
+  const db = c.env.DB;
+
+  const [createdRow, completedRow, doneClaims, aminGivenRow, aminReceivedRow, zikrRow] = await Promise.all([
+    db.prepare('SELECT COUNT(*) AS c FROM khatms WHERE owner_id = ? AND created_at >= ?').bind(user.id, from).first<{ c: number }>(),
+    db
+      .prepare("SELECT COUNT(*) AS c FROM khatms WHERE owner_id = ? AND status = 'completed' AND completed_at >= ?")
+      .bind(user.id, from)
+      .first<{ c: number }>(),
+    db
+      .prepare(
+        `SELECT c.id, c.done, c.part_id, c.niyabat_for, c.next_name,
+                k.type AS khatm_type, k.unit AS khatm_unit
+         FROM claims c
+         JOIN khatms k ON k.id = c.khatm_id
+         WHERE c.user_id = ? AND c.state = 'done' AND c.done_at >= ?`
+      )
+      .bind(user.id, from)
+      .all<{
+        id: string;
+        done: number;
+        part_id: number | null;
+        niyabat_for: string;
+        next_name: string;
+        khatm_type: string;
+        khatm_unit: string;
+      }>(),
+    db.prepare('SELECT COUNT(*) AS c FROM amins WHERE user_id = ? AND created_at >= ?').bind(user.id, from).first<{ c: number }>(),
+    db
+      .prepare(
+        `SELECT COALESCE(SUM(c.amin_count), 0) AS c
+         FROM claims c
+         WHERE c.user_id = ? AND c.done_at >= ?`
+      )
+      .bind(user.id, from)
+      .first<{ c: number }>(),
+    db
+      .prepare('SELECT COALESCE(SUM(count), 0) AS c FROM zikr_participants WHERE user_id = ? AND last_at >= ?')
+      .bind(user.id, from)
+      .first<{ c: number }>()
+  ]);
+
+  const doneRows = doneClaims.results;
+  const partsDone = doneRows.filter((r) => r.part_id !== null).length;
+  let countTotal = 0;
+  const unitMap = new Map<string, number>();
+  let chainPasses = 0;
+  let giftsGiven = 0;
+  for (const r of doneRows) {
+    if (r.khatm_type === 'count') {
+      countTotal += r.done;
+      unitMap.set(r.khatm_unit || 'ذکر', (unitMap.get(r.khatm_unit || 'ذکر') ?? 0) + r.done);
+    } else if (r.part_id !== null) {
+      unitMap.set(r.khatm_unit || 'بخش', (unitMap.get(r.khatm_unit || 'بخش') ?? 0) + 1);
+    }
+    if (r.next_name) chainPasses += 1;
+    if (r.niyabat_for) giftsGiven += 1;
+  }
+
+  return c.json({
+    days,
+    from,
+    to: now,
+    first_name: user.first_name,
+    khatms_created: createdRow?.c ?? 0,
+    khatms_completed: completedRow?.c ?? 0,
+    claims_done: doneRows.length,
+    parts_done: partsDone,
+    count_total: countTotal,
+    by_unit: Array.from(unitMap.entries()).map(([unit, total]) => ({ unit, total })),
+    amins_given: aminGivenRow?.c ?? 0,
+    amins_received: aminReceivedRow?.c ?? 0,
+    zikr_count: zikrRow?.c ?? 0,
+    chain_passes: chainPasses,
+    gifts_given: giftsGiven
+  });
 });
 
 api.get('/me/khatms', async (c) => {
@@ -335,92 +435,12 @@ api.post('/khatms', async (c) => {
     return errorJson(c, 422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'اطلاعات ختم نامعتبر است.');
   }
 
-  const input = parsed.data;
-  const tpl = await c.env.DB.prepare('SELECT id, type, unit, target_count, parts_json FROM templates WHERE id = ?')
-    .bind(input.template_id)
-    .first<{ id: string; type: 'quran30' | 'count' | 'custom_slots'; unit: string; target_count: number | null; parts_json: string | null }>();
-
-  if (!tpl) {
-    return errorJson(c, 422, 'INVALID_TEMPLATE', 'قالب انتخاب‌شده یافت نشد.');
+  const result = await createKhatmFromTemplate(c.env.DB, user.id, parsed.data, c.env.APP_URL);
+  if (!result.ok) {
+    return errorJson(c, result.status, result.code, result.message);
   }
 
-  const khatmId = generateId('k_', 10);
-  const now = nowSec();
-  const unit = (input.unit && input.unit.length > 0 ? input.unit : tpl.unit) || 'سهم';
-
-  let targetCount: number | null = tpl.target_count;
-  if (tpl.type === 'quran30') {
-    targetCount = 30;
-  } else if (tpl.type === 'count') {
-    targetCount = input.target_count ?? tpl.target_count ?? 1000;
-  } else if (tpl.type === 'custom_slots') {
-    const count = input.parts_count ?? input.target_count ?? tpl.target_count ?? 12;
-    if (count < 2 || count > 100) {
-      return errorJson(c, 422, 'VALIDATION_ERROR', 'تعداد بخش باید بین ۲ تا ۱۰۰ باشد.');
-    }
-    targetCount = count;
-  }
-
-  await c.env.DB.prepare(
-    `INSERT INTO khatms (id, owner_id, type, title, niyat, description, target_count, unit, deadline, status, is_public, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)`
-  )
-    .bind(
-      khatmId,
-      user.id,
-      tpl.type,
-      input.title,
-      input.niyat ?? '',
-      input.description ?? '',
-      targetCount,
-      unit,
-      input.deadline ?? null,
-      input.is_public ? 1 : 0,
-      now
-    )
-    .run();
-
-  // Create slots for slot-based khatms using D1 batch
-  if (tpl.type === 'quran30') {
-    const labels: string[] = tpl.parts_json
-      ? (JSON.parse(tpl.parts_json) as string[])
-      : Array.from({ length: 30 }, (_, i) => `جزء ${toFaDigits(i + 1)}`);
-    const stmts = labels.slice(0, 30).map((label, idx) =>
-      c.env.DB.prepare('INSERT INTO parts (khatm_id, idx, label, status) VALUES (?, ?, ?, ?)')
-        .bind(khatmId, idx + 1, label, 'free')
-    );
-    await c.env.DB.batch(stmts);
-  } else if (tpl.type === 'custom_slots' && targetCount) {
-    const stmts = Array.from({ length: targetCount }, (_, i) =>
-      c.env.DB.prepare('INSERT INTO parts (khatm_id, idx, label, status) VALUES (?, ?, ?, ?)')
-        .bind(khatmId, i + 1, `${unit} ${toFaDigits(i + 1)}`, 'free')
-    );
-    await c.env.DB.batch(stmts);
-  }
-
-  // Activity log
-  await c.env.DB.prepare('INSERT INTO activity (khatm_id, user_id, kind, meta, created_at) VALUES (?, ?, ?, ?, ?)')
-    .bind(khatmId, user.id, 'khatm_created', JSON.stringify({ title: input.title }), now)
-    .run();
-
-  return c.json(
-    {
-      id: khatmId,
-      type: tpl.type,
-      title: input.title,
-      niyat: input.niyat ?? '',
-      description: input.description ?? '',
-      status: 'open',
-      owner_id: user.id,
-      target_count: targetCount,
-      unit,
-      deadline: input.deadline ?? null,
-      created_at: now,
-      progress: 0,
-      share_url: buildShareUrl(c.env.APP_URL, khatmId)
-    },
-    201
-  );
+  return c.json(result.khatm, 201);
 });
 
 api.get('/khatms/:id', async (c) => {
@@ -460,30 +480,89 @@ api.get('/khatms/:id', async (c) => {
     return errorJson(c, 404, 'NOT_FOUND', 'این ختم وجود ندارد یا حذف شده است.');
   }
 
-  const [summary, partsRes, myClaim, reminderRow] = await Promise.all([
+  const [summary, partsRes, myClaim, reminderRow, wallRes, chainRes] = await Promise.all([
     computeKhatmSummary(c.env.DB, id, khatm.type, khatm.target_count),
     c.env.DB.prepare(
       `SELECT p.id, p.idx, p.label, p.status,
-              u.first_name AS claimer_name, c.user_id AS claimer_id, c.id AS claim_id
+              u.first_name AS claimer_name, c.user_id AS claimer_id, c.id AS claim_id,
+              COALESCE(c.niyabat_for, '') AS niyabat_for,
+              COALESCE(c.niyat, '') AS niyat,
+              COALESCE(c.amin_count, 0) AS amin_count,
+              EXISTS(SELECT 1 FROM amins a WHERE a.claim_id = c.id AND a.user_id = ?) AS amined
        FROM parts p
        LEFT JOIN claims c ON c.part_id = p.id AND c.state != 'released'
        LEFT JOIN users u ON u.id = c.user_id
        WHERE p.khatm_id = ?
        ORDER BY p.idx ASC`
     )
-      .bind(id)
-      .all(),
+      .bind(user.id, id)
+      .all<{
+        id: number;
+        idx: number;
+        label: string;
+        status: string;
+        claimer_name: string | null;
+        claimer_id: number | null;
+        claim_id: string | null;
+        niyabat_for: string;
+        niyat: string;
+        amin_count: number;
+        amined: number;
+      }>(),
     c.env.DB.prepare(
-      `SELECT id, khatm_id, part_id, pledged, done, state, created_at, done_at
+      `SELECT id, khatm_id, part_id, pledged, done, state, created_at, done_at,
+              niyabat_for, niyat, amin_count, next_name,
+              EXISTS(SELECT 1 FROM amins a WHERE a.claim_id = claims.id AND a.user_id = ?) AS amined
        FROM claims
        WHERE khatm_id = ? AND user_id = ? AND state != 'released'
        ORDER BY created_at DESC LIMIT 1`
     )
-      .bind(id, user.id)
-      .first(),
+      .bind(user.id, id, user.id)
+      .first<Record<string, unknown> & { amined: number }>(),
     c.env.DB.prepare('SELECT enabled FROM reminders WHERE user_id = ? AND khatm_id = ?')
       .bind(user.id, id)
-      .first<{ enabled: number }>()
+      .first<{ enabled: number }>(),
+    c.env.DB.prepare(
+      `SELECT c.id AS claim_id, c.user_id, u.first_name AS user_name, c.part_id, p.label AS part_label,
+              c.pledged, c.done, c.state, c.niyabat_for, c.niyat, c.amin_count,
+              EXISTS(SELECT 1 FROM amins a WHERE a.claim_id = c.id AND a.user_id = ?) AS amined,
+              c.created_at, c.done_at
+       FROM claims c
+       JOIN users u ON u.id = c.user_id
+       LEFT JOIN parts p ON p.id = c.part_id
+       WHERE c.khatm_id = ? AND c.state != 'released'
+       ORDER BY COALESCE(c.done_at, c.created_at) DESC
+       LIMIT 60`
+    )
+      .bind(user.id, id)
+      .all<{
+        claim_id: string;
+        user_id: number;
+        user_name: string;
+        part_id: number | null;
+        part_label: string | null;
+        pledged: number;
+        done: number;
+        state: string;
+        niyabat_for: string;
+        niyat: string;
+        amin_count: number;
+        amined: number;
+        created_at: number;
+        done_at: number | null;
+      }>(),
+    c.env.DB.prepare(
+      `SELECT c.id AS claim_id, c.user_id, u.first_name AS user_name, p.label AS part_label,
+              c.next_name, c.done_at
+       FROM claims c
+       JOIN users u ON u.id = c.user_id
+       LEFT JOIN parts p ON p.id = c.part_id
+       WHERE c.khatm_id = ? AND c.state = 'done' AND c.next_name != ''
+       ORDER BY c.done_at ASC
+       LIMIT 100`
+    )
+      .bind(id)
+      .all()
   ]);
 
   return c.json({
@@ -494,9 +573,11 @@ api.get('/khatms/:id', async (c) => {
     done_count: summary.done_count,
     pledged_count: summary.pledged_count,
     share_url: buildShareUrl(c.env.APP_URL, id),
-    parts: partsRes.results,
-    my_claim: myClaim ?? null,
-    reminder_enabled: reminderRow?.enabled === 1
+    parts: partsRes.results.map((p) => ({ ...p, amined: p.amined === 1 })),
+    my_claim: myClaim ? { ...myClaim, amined: myClaim.amined === 1 } : null,
+    reminder_enabled: reminderRow?.enabled === 1,
+    niyat_wall: wallRes.results.map((w) => ({ ...w, amined: w.amined === 1 })),
+    chain: chainRes.results
   });
 });
 
@@ -598,10 +679,10 @@ api.post('/khatms/:id/claims', async (c) => {
     const doneVal = confirmNow ? pledged : 0;
 
     await c.env.DB.prepare(
-      `INSERT INTO claims (id, khatm_id, user_id, part_id, pledged, done, state, created_at, done_at)
-       VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?)`
+      `INSERT INTO claims (id, khatm_id, user_id, part_id, pledged, done, state, created_at, done_at, niyabat_for, niyat)
+       VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)`
     )
-      .bind(claimId, khatmId, user.id, pledged, doneVal, state, now, confirmNow ? now : null)
+      .bind(claimId, khatmId, user.id, pledged, doneVal, state, now, confirmNow ? now : null, parsed.data.niyabat_for ?? '', parsed.data.niyat ?? '')
       .run();
 
     await c.env.DB.prepare('INSERT INTO activity (khatm_id, user_id, kind, meta, created_at) VALUES (?, ?, ?, ?, ?)')
@@ -626,7 +707,21 @@ api.post('/khatms/:id/claims', async (c) => {
     }
 
     return c.json(
-      { id: claimId, khatm_id: khatmId, part_id: null, pledged, done: doneVal, state, created_at: now, khatm_completed: khatmCompleted },
+      {
+        id: claimId,
+        khatm_id: khatmId,
+        part_id: null,
+        pledged,
+        done: doneVal,
+        state,
+        created_at: now,
+        done_at: confirmNow ? now : null,
+        niyabat_for: parsed.data.niyabat_for ?? '',
+        niyat: parsed.data.niyat ?? '',
+        amin_count: 0,
+        next_name: '',
+        khatm_completed: khatmCompleted
+      },
       201
     );
   }
@@ -659,10 +754,10 @@ api.post('/khatms/:id/claims', async (c) => {
     // Delete any previously released claim row holding this part_id so UNIQUE(part_id) stays clean
     await c.env.DB.prepare("DELETE FROM claims WHERE part_id = ? AND state = 'released'").bind(partId).run();
     await c.env.DB.prepare(
-      `INSERT INTO claims (id, khatm_id, user_id, part_id, pledged, done, state, created_at)
-       VALUES (?, ?, ?, ?, 1, 0, 'active', ?)`
+      `INSERT INTO claims (id, khatm_id, user_id, part_id, pledged, done, state, created_at, niyabat_for, niyat)
+       VALUES (?, ?, ?, ?, 1, 0, 'active', ?, ?, ?)`
     )
-      .bind(claimId, khatmId, user.id, partId, now)
+      .bind(claimId, khatmId, user.id, partId, now, parsed.data.niyabat_for ?? '', parsed.data.niyat ?? '')
       .run();
   } catch {
     await c.env.DB.prepare("UPDATE parts SET status = 'free' WHERE id = ?").bind(partId).run();
@@ -674,7 +769,20 @@ api.post('/khatms/:id/claims', async (c) => {
     .run();
 
   return c.json(
-    { id: claimId, khatm_id: khatmId, part_id: partId, pledged: 1, done: 0, state: 'active', created_at: now },
+    {
+      id: claimId,
+      khatm_id: khatmId,
+      part_id: partId,
+      pledged: 1,
+      done: 0,
+      state: 'active',
+      created_at: now,
+      done_at: null,
+      niyabat_for: parsed.data.niyabat_for ?? '',
+      niyat: parsed.data.niyat ?? '',
+      amin_count: 0,
+      next_name: ''
+    },
     201
   );
 });
@@ -690,7 +798,8 @@ api.patch('/claims/:id', async (c) => {
 
   const claim = await c.env.DB.prepare(
     `SELECT c.id, c.khatm_id, c.user_id, c.part_id, c.pledged, c.done, c.state,
-            k.owner_id, k.type, k.title, k.status AS khatm_status, k.target_count,
+            c.niyabat_for, c.niyat, c.next_name,
+            k.owner_id, k.type, k.title, k.status AS khatm_status, k.target_count, k.unit AS khatm_unit,
             p.label AS part_label
      FROM claims c
      JOIN khatms k ON k.id = c.khatm_id
@@ -706,11 +815,15 @@ api.patch('/claims/:id', async (c) => {
       pledged: number;
       done: number;
       state: string;
+      niyabat_for: string;
+      niyat: string;
+      next_name: string;
       owner_id: number;
       type: string;
       title: string;
       khatm_status: string;
       target_count: number | null;
+      khatm_unit: string;
       part_label: string | null;
     }>();
 
@@ -729,6 +842,28 @@ api.patch('/claims/:id', async (c) => {
   const now = nowSec();
   const nextState = parsed.data.state;
   let khatmCompleted = false;
+
+  // Optional metadata updates (niyabat / niyat / next person in the chain)
+  const metaUpdates: string[] = [];
+  const metaBinds: (string | number)[] = [];
+  if (parsed.data.niyabat_for !== undefined) {
+    metaUpdates.push('niyabat_for = ?');
+    metaBinds.push(parsed.data.niyabat_for);
+  }
+  if (parsed.data.niyat !== undefined) {
+    metaUpdates.push('niyat = ?');
+    metaBinds.push(parsed.data.niyat);
+  }
+  if (parsed.data.next_name !== undefined) {
+    metaUpdates.push('next_name = ?');
+    metaBinds.push(parsed.data.next_name);
+  }
+  if (metaUpdates.length > 0) {
+    metaBinds.push(claimId);
+    await c.env.DB.prepare(`UPDATE claims SET ${metaUpdates.join(', ')} WHERE id = ?`).bind(...metaBinds).run();
+  }
+  const effectiveNextName =
+    parsed.data.next_name !== undefined ? parsed.data.next_name : claim.next_name;
 
   if (nextState === 'released') {
     await c.env.DB.prepare("UPDATE claims SET state = 'released', done = 0 WHERE id = ?").bind(claimId).run();
@@ -749,6 +884,18 @@ api.patch('/claims/:id', async (c) => {
     await c.env.DB.prepare('INSERT INTO activity (khatm_id, user_id, kind, meta, created_at) VALUES (?, ?, ?, ?, ?)')
       .bind(claim.khatm_id, user.id, 'claim_done', JSON.stringify({ label: claim.part_label ?? '', done: doneVal }), now)
       .run();
+
+    if (effectiveNextName) {
+      await c.env.DB.prepare('INSERT INTO activity (khatm_id, user_id, kind, meta, created_at) VALUES (?, ?, ?, ?, ?)')
+        .bind(
+          claim.khatm_id,
+          user.id,
+          'chain_passed',
+          JSON.stringify({ label: claim.part_label ?? '', next_name: effectiveNextName, claim_id: claim.id }),
+          now
+        )
+        .run();
+    }
 
     // Check if entire khatm is now complete
     const summary = await computeKhatmSummary(c.env.DB, claim.khatm_id, claim.type, claim.target_count);
@@ -772,7 +919,42 @@ api.patch('/claims/:id', async (c) => {
       .run();
   }
 
-  return c.json({ ok: true, state: nextState, khatm_completed: khatmCompleted });
+  return c.json({ ok: true, state: nextState, khatm_completed: khatmCompleted, next_name: effectiveNextName });
+});
+
+// 2) Niyat wall: «آمین» — one per user per claim (enforced by amins PK)
+api.post('/claims/:id/amin', async (c) => {
+  const claimId = c.req.param('id');
+  const user = c.get('user');
+
+  const rlOk = await checkRateLimit(c.env.KV, `amin:${user.id}`, 60, 60);
+  if (!rlOk) {
+    return errorJson(c, 429, 'RATE_LIMITED', 'تعداد آمین‌ها زیاد است؛ کمی صبر کنید.');
+  }
+
+  const claim = await c.env.DB.prepare('SELECT id, state, amin_count FROM claims WHERE id = ?')
+    .bind(claimId)
+    .first<{ id: string; state: string; amin_count: number }>();
+  if (!claim) return errorJson(c, 404, 'NOT_FOUND', 'سهم یافت نشد.');
+  if (claim.state === 'released') {
+    return errorJson(c, 409, 'CLAIM_RELEASED', 'این سهم رها شده است.');
+  }
+
+  const ins = await c.env.DB.prepare(
+    'INSERT OR IGNORE INTO amins (claim_id, user_id, created_at) VALUES (?, ?, ?)'
+  )
+    .bind(claimId, user.id, nowSec())
+    .run();
+  const added = Boolean(ins.meta.changes && ins.meta.changes > 0);
+  if (added) {
+    await c.env.DB.prepare('UPDATE claims SET amin_count = amin_count + 1 WHERE id = ?').bind(claimId).run();
+  }
+
+  const row = await c.env.DB.prepare('SELECT amin_count FROM claims WHERE id = ?')
+    .bind(claimId)
+    .first<{ amin_count: number }>();
+
+  return c.json({ ok: true, amin_count: row?.amin_count ?? claim.amin_count, amined: true, already: !added });
 });
 
 api.get('/khatms/:id/activity', async (c) => {
@@ -838,6 +1020,447 @@ api.post('/reports', async (c) => {
     .run();
 
   return c.json({ ok: true }, 201);
+});
+
+// ---------- 3) Live group zekr rooms (lightweight polling, aggregate-only) ----------
+
+interface ZikrRoomRow {
+  id: string;
+  khatm_id: string;
+  title: string;
+  unit: string;
+  target_count: number;
+  starts_at: number;
+  ends_at: number;
+  created_by: number;
+  status: string;
+  created_at: number;
+  total_count: number;
+  online_count: number;
+  my_count: number;
+}
+
+const ZIKR_SUMMARY_SQL = `SELECT r.id, r.khatm_id, r.title, r.unit, r.target_count, r.starts_at, r.ends_at,
+       r.created_by, r.status, r.created_at,
+       COALESCE((SELECT SUM(zp.count) FROM zikr_participants zp WHERE zp.room_id = r.id), 0) AS total_count,
+       COALESCE((SELECT COUNT(*) FROM zikr_participants zp WHERE zp.room_id = r.id AND zp.last_at >= ?), 0) AS online_count,
+       COALESCE((SELECT zp.count FROM zikr_participants zp WHERE zp.room_id = r.id AND zp.user_id = ?), 0) AS my_count
+FROM zikr_rooms r`;
+
+const ONLINE_WINDOW_SEC = 30;
+
+function zikrRoomSummary(r: ZikrRoomRow, now: number) {
+  const phase = r.status === 'ended' || r.ends_at <= now ? 'ended' : now < r.starts_at ? 'upcoming' : 'live';
+  return {
+    id: r.id,
+    khatm_id: r.khatm_id,
+    title: r.title,
+    unit: r.unit,
+    target_count: r.target_count,
+    starts_at: r.starts_at,
+    ends_at: r.ends_at,
+    created_by: r.created_by,
+    status: r.status,
+    created_at: r.created_at,
+    total_count: r.total_count,
+    online_count: r.online_count,
+    my_count: r.my_count,
+    phase
+  };
+}
+
+async function fetchZikrRoom(db: D1Database, roomId: string, userId: number, now: number) {
+  const row = await db
+    .prepare(`${ZIKR_SUMMARY_SQL} WHERE r.id = ?`)
+    .bind(now - ONLINE_WINDOW_SEC, userId, roomId)
+    .first<ZikrRoomRow>();
+  return row ? zikrRoomSummary(row, now) : null;
+}
+
+api.get('/khatms/:id/zikr-rooms', async (c) => {
+  const id = c.req.param('id');
+  if (!khatmIdRegex.test(id)) return errorJson(c, 404, 'NOT_FOUND', 'ختم یافت نشد.');
+  const user = c.get('user');
+  const now = nowSec();
+  const { results } = await c.env.DB.prepare(
+    `${ZIKR_SUMMARY_SQL} WHERE r.khatm_id = ? ORDER BY r.starts_at DESC LIMIT 10`
+  )
+    .bind(now - ONLINE_WINDOW_SEC, user.id, id)
+    .all<ZikrRoomRow>();
+  return c.json(results.map((r) => zikrRoomSummary(r, now)));
+});
+
+api.post('/khatms/:id/zikr-rooms', async (c) => {
+  const id = c.req.param('id');
+  if (!khatmIdRegex.test(id)) return errorJson(c, 404, 'NOT_FOUND', 'ختم یافت نشد.');
+  const user = c.get('user');
+  const body = await c.req.json().catch(() => null);
+  const parsed = zikrRoomCreateSchema.safeParse(body);
+  if (!parsed.success) {
+    return errorJson(c, 422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'اطلاعات اتاق ذکر نامعتبر است.');
+  }
+
+  const khatm = await c.env.DB.prepare('SELECT id, status, unit FROM khatms WHERE id = ?')
+    .bind(id)
+    .first<{ id: string; status: string; unit: string }>();
+  if (!khatm) return errorJson(c, 404, 'NOT_FOUND', 'ختم یافت نشد.');
+
+  const now = nowSec();
+  const startsAt = parsed.data.starts_at && parsed.data.starts_at > now - 300 ? parsed.data.starts_at : now;
+  const durationMin = parsed.data.duration_min ?? 60;
+  const endsAt = startsAt + durationMin * 60;
+  const roomId = generateId('z_', 10);
+
+  await c.env.DB.prepare(
+    `INSERT INTO zikr_rooms (id, khatm_id, title, unit, target_count, starts_at, ends_at, created_by, status, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)`
+  )
+    .bind(
+      roomId,
+      id,
+      parsed.data.title,
+      khatm.unit || 'ذکر',
+      parsed.data.target_count ?? 100,
+      startsAt,
+      endsAt,
+      user.id,
+      now
+    )
+    .run();
+
+  const summary = await fetchZikrRoom(c.env.DB, roomId, user.id, now);
+  return c.json(summary, 201);
+});
+
+api.get('/zikr-rooms/:id', async (c) => {
+  const roomId = c.req.param('id');
+  if (!zikrRoomIdRegex.test(roomId)) return errorJson(c, 404, 'NOT_FOUND', 'اتاق ذکر یافت نشد.');
+  const summary = await fetchZikrRoom(c.env.DB, roomId, c.get('user').id, nowSec());
+  if (!summary) return errorJson(c, 404, 'NOT_FOUND', 'اتاق ذکر یافت نشد.');
+  return c.json(summary);
+});
+
+api.post('/zikr-rooms/:id/zikr', async (c) => {
+  const roomId = c.req.param('id');
+  if (!zikrRoomIdRegex.test(roomId)) return errorJson(c, 404, 'NOT_FOUND', 'اتاق ذکر یافت نشد.');
+  const user = c.get('user');
+  const body = await c.req.json().catch(() => ({}));
+  const parsed = zikrTickSchema.safeParse(body);
+  if (!parsed.success) return errorJson(c, 422, 'VALIDATION_ERROR', 'مقدار نامعتبر است.');
+
+  const rlOk = await checkRateLimit(c.env.KV, `zikr:${user.id}`, 120, 60);
+  if (!rlOk) return errorJson(c, 429, 'RATE_LIMITED', 'کمی آرام‌تر؛ چند لحظه صبر کنید.');
+
+  const room = await c.env.DB.prepare('SELECT id, status, starts_at, ends_at FROM zikr_rooms WHERE id = ?')
+    .bind(roomId)
+    .first<{ id: string; status: string; starts_at: number; ends_at: number }>();
+  if (!room) return errorJson(c, 404, 'NOT_FOUND', 'اتاق ذکر یافت نشد.');
+
+  const now = nowSec();
+  if (room.status !== 'open' || now < room.starts_at || now > room.ends_at) {
+    return errorJson(c, 409, 'ROOM_NOT_LIVE', 'این اتاق ذکر الان فعال نیست.');
+  }
+
+  await c.env.DB.prepare(
+    `INSERT INTO zikr_participants (room_id, user_id, count, last_at)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(room_id, user_id) DO UPDATE SET
+       count = zikr_participants.count + excluded.count,
+       last_at = excluded.last_at`
+  )
+    .bind(roomId, user.id, parsed.data.count, now)
+    .run();
+
+  return c.json(await fetchZikrRoom(c.env.DB, roomId, user.id, now));
+});
+
+api.post('/zikr-rooms/:id/end', async (c) => {
+  const roomId = c.req.param('id');
+  if (!zikrRoomIdRegex.test(roomId)) return errorJson(c, 404, 'NOT_FOUND', 'اتاق ذکر یافت نشد.');
+  const user = c.get('user');
+  const room = await c.env.DB.prepare('SELECT created_by FROM zikr_rooms WHERE id = ?')
+    .bind(roomId)
+    .first<{ created_by: number }>();
+  if (!room) return errorJson(c, 404, 'NOT_FOUND', 'اتاق ذکر یافت نشد.');
+  if (room.created_by !== user.id) {
+    return errorJson(c, 403, 'FORBIDDEN', 'فقط سازندهٔ اتاق می‌تواند آن را پایان دهد.');
+  }
+  const now = nowSec();
+  await c.env.DB.prepare("UPDATE zikr_rooms SET status = 'ended', ends_at = MIN(ends_at, ?) WHERE id = ?")
+    .bind(now, roomId)
+    .run();
+  return c.json(await fetchZikrRoom(c.env.DB, roomId, user.id, now));
+});
+
+// ---------- 4) Recurring khatms ----------
+
+interface RecurringRow {
+  id: string;
+  template_id: string;
+  title: string;
+  niyat: string;
+  description: string;
+  unit: string;
+  target_count: number | null;
+  parts_count: number | null;
+  is_public: number;
+  frequency: RecurrenceFrequency;
+  hour_local: number;
+  next_run_at: number;
+  last_run_at: number | null;
+  last_khatm_id: string | null;
+  enabled: number;
+  created_at: number;
+  template_title: string | null;
+  template_type: string | null;
+}
+
+const RECURRING_SELECT = `SELECT r.id, r.template_id, r.title, r.niyat, r.description, r.unit, r.target_count, r.parts_count,
+       r.is_public, r.frequency, r.hour_local, r.next_run_at, r.last_run_at, r.last_khatm_id, r.enabled, r.created_at,
+       t.title AS template_title, t.type AS template_type
+FROM recurring_khatms r
+LEFT JOIN templates t ON t.id = r.template_id`;
+
+function mapRecurring(r: RecurringRow) {
+  return { ...r, is_public: r.is_public === 1, enabled: r.enabled === 1 };
+}
+
+api.get('/recurring', async (c) => {
+  const user = c.get('user');
+  const { results } = await c.env.DB.prepare(`${RECURRING_SELECT} WHERE r.user_id = ? ORDER BY r.created_at DESC LIMIT 50`)
+    .bind(user.id)
+    .all<RecurringRow>();
+  return c.json(results.map(mapRecurring));
+});
+
+api.post('/recurring', async (c) => {
+  const user = c.get('user');
+  const body = await c.req.json().catch(() => null);
+  const parsed = recurringCreateSchema.safeParse(body);
+  if (!parsed.success) {
+    return errorJson(c, 422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'اطلاعات ختم تکرارشونده نامعتبر است.');
+  }
+  const input = parsed.data;
+  const tpl = await c.env.DB.prepare('SELECT id, title, type, unit FROM templates WHERE id = ?')
+    .bind(input.template_id)
+    .first<{ id: string; title: string; type: string; unit: string }>();
+  if (!tpl) return errorJson(c, 422, 'INVALID_TEMPLATE', 'قالب انتخاب‌شده یافت نشد.');
+
+  const now = nowSec();
+  const id = generateId('rk_', 10);
+  const nextRun = nextRecurringRun(input.frequency, now);
+  await c.env.DB.prepare(
+    `INSERT INTO recurring_khatms
+      (id, user_id, template_id, title, niyat, description, unit, target_count, parts_count, is_public, frequency, hour_local, next_run_at, enabled, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`
+  )
+    .bind(
+      id,
+      user.id,
+      input.template_id,
+      input.title,
+      input.niyat ?? '',
+      input.description ?? '',
+      input.unit || tpl.unit || '',
+      input.target_count ?? null,
+      input.parts_count ?? null,
+      input.is_public ? 1 : 0,
+      input.frequency,
+      20,
+      nextRun,
+      now
+    )
+    .run();
+
+  const row = await c.env.DB.prepare(`${RECURRING_SELECT} WHERE r.id = ?`).bind(id).first<RecurringRow>();
+  return c.json(row ? mapRecurring(row) : { id }, 201);
+});
+
+api.patch('/recurring/:id', async (c) => {
+  const id = c.req.param('id');
+  if (!recurringIdRegex.test(id)) return errorJson(c, 404, 'NOT_FOUND', 'ختم تکرارشونده یافت نشد.');
+  const user = c.get('user');
+  const body = await c.req.json().catch(() => null);
+  const parsed = recurringPatchSchema.safeParse(body);
+  if (!parsed.success) return errorJson(c, 422, 'VALIDATION_ERROR', 'درخواست نامعتبر است.');
+
+  const row = await c.env.DB.prepare('SELECT id, user_id, frequency, next_run_at FROM recurring_khatms WHERE id = ?')
+    .bind(id)
+    .first<{ id: string; user_id: number; frequency: RecurrenceFrequency; next_run_at: number }>();
+  if (!row) return errorJson(c, 404, 'NOT_FOUND', 'ختم تکرارشونده یافت نشد.');
+  if (row.user_id !== user.id) return errorJson(c, 403, 'FORBIDDEN', 'شما اجازه تغییر این ختم تکرارشونده را ندارید.');
+
+  const now = nowSec();
+  const nextRun = parsed.data.enabled && row.next_run_at <= now ? nextRecurringRun(row.frequency, now) : row.next_run_at;
+  await c.env.DB.prepare('UPDATE recurring_khatms SET enabled = ?, next_run_at = ? WHERE id = ?')
+    .bind(parsed.data.enabled ? 1 : 0, nextRun, id)
+    .run();
+  return c.json({ ok: true, enabled: parsed.data.enabled, next_run_at: nextRun });
+});
+
+api.delete('/recurring/:id', async (c) => {
+  const id = c.req.param('id');
+  if (!recurringIdRegex.test(id)) return errorJson(c, 404, 'NOT_FOUND', 'ختم تکرارشونده یافت نشد.');
+  const user = c.get('user');
+  const row = await c.env.DB.prepare('SELECT user_id FROM recurring_khatms WHERE id = ?')
+    .bind(id)
+    .first<{ user_id: number }>();
+  if (!row) return errorJson(c, 404, 'NOT_FOUND', 'ختم تکرارشونده یافت نشد.');
+  if (row.user_id !== user.id) return errorJson(c, 403, 'FORBIDDEN', 'شما اجازه حذف این ختم تکرارشونده را ندارید.');
+  await c.env.DB.prepare('DELETE FROM recurring_khatms WHERE id = ?').bind(id).run();
+  return c.json({ ok: true });
+});
+
+// ---------- 7) Memorials & yearly anniversaries ----------
+
+interface MemorialRow {
+  id: string;
+  name: string;
+  relation: string;
+  memorial_date: number;
+  anniv_jy: number;
+  anniv_jm: number;
+  anniv_jd: number;
+  notify_enabled: number;
+  last_notified_jy: number | null;
+  created_at: number;
+}
+
+function mapMemorial(m: MemorialRow, now: number) {
+  return {
+    id: m.id,
+    name: m.name,
+    relation: m.relation,
+    memorial_date: m.memorial_date,
+    anniv_jm: m.anniv_jm,
+    anniv_jd: m.anniv_jd,
+    notify_enabled: m.notify_enabled === 1,
+    last_notified_jy: m.last_notified_jy,
+    created_at: m.created_at,
+    anniversary_at: nextAnniversaryTehran(m.anniv_jm, m.anniv_jd, now)
+  };
+}
+
+api.get('/memorials', async (c) => {
+  const user = c.get('user');
+  const now = nowSec();
+  const { results } = await c.env.DB.prepare(
+    `SELECT id, name, relation, memorial_date, anniv_jy, anniv_jm, anniv_jd, notify_enabled, last_notified_jy, created_at
+     FROM memorials WHERE user_id = ? ORDER BY created_at DESC LIMIT 50`
+  )
+    .bind(user.id)
+    .all<MemorialRow>();
+  return c.json(results.map((m) => mapMemorial(m, now)));
+});
+
+api.post('/memorials', async (c) => {
+  const user = c.get('user');
+  const body = await c.req.json().catch(() => null);
+  const parsed = memorialCreateSchema.safeParse(body);
+  if (!parsed.success) {
+    return errorJson(c, 422, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'اطلاعات یادبود نامعتبر است.');
+  }
+  const now = nowSec();
+  const g = tehranDateParts(parsed.data.memorial_date);
+  const j = gregorianToJalali(g.gy, g.gm, g.gd);
+  const id = generateId('m_', 10);
+  await c.env.DB.prepare(
+    `INSERT INTO memorials (id, user_id, name, relation, memorial_date, anniv_jy, anniv_jm, anniv_jd, notify_enabled, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  )
+    .bind(
+      id,
+      user.id,
+      parsed.data.name,
+      parsed.data.relation ?? '',
+      parsed.data.memorial_date,
+      j.jy,
+      j.jm,
+      j.jd,
+      parsed.data.notify_enabled ? 1 : 0,
+      now
+    )
+    .run();
+  const row = await c.env.DB.prepare(
+    `SELECT id, name, relation, memorial_date, anniv_jy, anniv_jm, anniv_jd, notify_enabled, last_notified_jy, created_at
+     FROM memorials WHERE id = ?`
+  )
+    .bind(id)
+    .first<MemorialRow>();
+  return c.json(row ? mapMemorial(row, now) : { id }, 201);
+});
+
+api.patch('/memorials/:id', async (c) => {
+  const id = c.req.param('id');
+  if (!memorialIdRegex.test(id)) return errorJson(c, 404, 'NOT_FOUND', 'یادبود یافت نشد.');
+  const user = c.get('user');
+  const body = await c.req.json().catch(() => null);
+  const parsed = memorialPatchSchema.safeParse(body);
+  if (!parsed.success) return errorJson(c, 422, 'VALIDATION_ERROR', 'درخواست نامعتبر است.');
+  const row = await c.env.DB.prepare('SELECT user_id FROM memorials WHERE id = ?')
+    .bind(id)
+    .first<{ user_id: number }>();
+  if (!row) return errorJson(c, 404, 'NOT_FOUND', 'یادبود یافت نشد.');
+  if (row.user_id !== user.id) return errorJson(c, 403, 'FORBIDDEN', 'شما اجازه تغییر این یادبود را ندارید.');
+
+  const updates: string[] = [];
+  const binds: (string | number)[] = [];
+  if (parsed.data.name !== undefined) {
+    updates.push('name = ?');
+    binds.push(parsed.data.name);
+  }
+  if (parsed.data.relation !== undefined) {
+    updates.push('relation = ?');
+    binds.push(parsed.data.relation);
+  }
+  if (parsed.data.notify_enabled !== undefined) {
+    updates.push('notify_enabled = ?');
+    binds.push(parsed.data.notify_enabled ? 1 : 0);
+  }
+  if (updates.length > 0) {
+    binds.push(id);
+    await c.env.DB.prepare(`UPDATE memorials SET ${updates.join(', ')} WHERE id = ?`).bind(...binds).run();
+  }
+  return c.json({ ok: true });
+});
+
+api.delete('/memorials/:id', async (c) => {
+  const id = c.req.param('id');
+  if (!memorialIdRegex.test(id)) return errorJson(c, 404, 'NOT_FOUND', 'یادبود یافت نشد.');
+  const user = c.get('user');
+  const row = await c.env.DB.prepare('SELECT user_id FROM memorials WHERE id = ?')
+    .bind(id)
+    .first<{ user_id: number }>();
+  if (!row) return errorJson(c, 404, 'NOT_FOUND', 'یادبود یافت نشد.');
+  if (row.user_id !== user.id) return errorJson(c, 403, 'FORBIDDEN', 'شما اجازه حذف این یادبود را ندارید.');
+  await c.env.DB.prepare('DELETE FROM memorials WHERE id = ?').bind(id).run();
+  return c.json({ ok: true });
+});
+
+api.post('/memorials/:id/khatm', async (c) => {
+  const id = c.req.param('id');
+  if (!memorialIdRegex.test(id)) return errorJson(c, 404, 'NOT_FOUND', 'یادبود یافت نشد.');
+  const user = c.get('user');
+  const row = await c.env.DB.prepare('SELECT user_id, name, relation FROM memorials WHERE id = ?')
+    .bind(id)
+    .first<{ user_id: number; name: string; relation: string }>();
+  if (!row) return errorJson(c, 404, 'NOT_FOUND', 'یادبود یافت نشد.');
+  if (row.user_id !== user.id) return errorJson(c, 403, 'FORBIDDEN', 'شما اجازه ساخت ختم برای این یادبود را ندارید.');
+
+  const result = await createKhatmFromTemplate(
+    c.env.DB,
+    user.id,
+    {
+      template_id: 'tpl_quran30',
+      title: `یادبود ${row.name}`.slice(0, 80),
+      niyat: `شادی روح ${row.name}${row.relation ? ` (${row.relation})` : ''}`.slice(0, 120),
+      description: 'ختم قرآن یادبود؛ به نیابت از عزیز از دست رفته.',
+      is_public: false
+    },
+    c.env.APP_URL
+  );
+  if (!result.ok) return errorJson(c, result.status, result.code, result.message);
+  return c.json(result.khatm, 201);
 });
 
 app.route('/api/v1', api);

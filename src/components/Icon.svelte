@@ -88,5 +88,63 @@
   {:else if name === 'lock'}
     <rect x="4" y="11" width="16" height="10" rx="2" />
     <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+  {:else if name === 'gift'}
+    <rect x="3" y="8" width="18" height="4" rx="1" />
+    <path d="M12 8v13M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+    <path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8M16.5 8a2.5 2.5 0 0 0 0-5C13 3 12 8 12 8" />
+  {:else if name === 'hands'}
+    <path d="M7 11V6a1 1 0 0 1 2 0v5M9 11V4a1 1 0 0 1 2 0v7M11 11V5a1 1 0 0 1 2 0v6M13 11V7a1 1 0 0 1 2 0v7c0 3-2 5-5 5H8c-2 0-4-2-4-4v-4a2 2 0 0 1 3-1.7" />
+  {:else if name === 'heart'}
+    <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
+  {:else if name === 'radio'}
+    <circle cx="12" cy="12" r="2" />
+    <path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49" />
+    <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14" />
+  {:else if name === 'calendar'}
+    <rect x="3" y="4" width="18" height="17" rx="2" />
+    <path d="M16 2v4M8 2v4M3 10h18" />
+  {:else if name === 'link'}
+    <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
+    <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
+  {:else if name === 'scroll'}
+    <path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4" />
+    <path d="M19 17V5a2 2 0 0 0-2-2H4" />
+    <path d="M15 8h-5M15 12h-5" />
+  {:else if name === 'candle'}
+    <path d="M12 2c1.5 2.2 2.5 3.8 2.5 5.3a2.5 2.5 0 0 1-5 0C9.5 5.8 10.5 4.2 12 2z" />
+    <rect x="8" y="11" width="8" height="11" rx="1.5" />
+    <path d="M12 7.5V11" />
+  {:else if name === 'beads'}
+    <circle cx="12" cy="12" r="8.5" />
+    <circle cx="12" cy="3.5" r="1.4" />
+    <circle cx="20.5" cy="12" r="1.4" />
+    <circle cx="12" cy="20.5" r="1.4" />
+    <circle cx="3.5" cy="12" r="1.4" />
+    <circle cx="18" cy="6" r="1.2" />
+    <circle cx="18" cy="18" r="1.2" />
+    <circle cx="6" cy="18" r="1.2" />
+    <circle cx="6" cy="6" r="1.2" />
+    <circle cx="12" cy="12" r="2.5" />
+  {:else if name === 'flower'}
+    <circle cx="12" cy="12" r="3" />
+    <path d="M12 9c0-3 1.5-5 3.5-5S18 6 15.8 8.2M15 12c3 0 5 1.5 5 3.5S18 18 15.8 15.8M12 15c0 3-1.5 5-3.5 5S6 18 8.2 15.8M9 12c-3 0-5-1.5-5-3.5S6 6 8.2 8.2" />
+  {:else if name === 'star'}
+    <polygon points="12 2.5 15 9 22 9.8 16.8 14.6 18.3 21.5 12 18 5.7 21.5 7.2 14.6 2 9.8 9 9 12 2.5" />
+  {:else if name === 'trash'}
+    <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" />
+  {:else if name === 'play'}
+    <polygon points="6 4 20 12 6 20 6 4" />
+  {:else if name === 'pause'}
+    <rect x="6" y="4" width="4" height="16" rx="1" />
+    <rect x="14" y="4" width="4" height="16" rx="1" />
+  {:else if name === 'refresh'}
+    <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+    <path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+    <path d="M8 16H3v5" />
+  {:else if name === 'arrow-down'}
+    <path d="M12 5v14M19 12l-7 7-7-7" />
+  {:else if name === 'footprint'}
+    <path d="M4 16v-2.4C4 10 5.8 8 8.2 8S12 10 12 13.6V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+    <path d="M12 6.4C12 4 13.8 2 16.2 2S20 4 20 6.4V9a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z" />
   {/if}
 </svg>

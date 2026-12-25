@@ -1,13 +1,18 @@
 import type { Env } from './types';
 import { buildShareUrl, sendEitaaMessage } from './eitaa';
 import { nowSec } from './validate';
+import { createKhatmFromTemplate } from './khatm-service';
+import { nextRecurringRun, tehranJalaliParts, type RecurrenceFrequency } from '../shared/temporal';
 
 const DAY_SEC = 86400;
 
 /**
  * Runs every 30 minutes via Cloudflare Cron Triggers:
- * 1. Sends opt-in reminders for open khatms near deadline (<48h) or stale (>3d), max 1 msg/user/day.
- * 2. Rolls up public aggregate stats into stats_daily.
+ * 1. Rolls up public aggregate stats into stats_daily.
+ * 2. Sends opt-in reminders for open khatms near deadline (<48h) or stale (>3d), max 1 msg/user/day.
+ * 3. Creates due recurring khatms (e.g. every Friday evening) and notifies the owner.
+ * 4. Drafts memorial khatms on yearly anniversaries (Jalali date) and notifies the owner.
+ * 5. Sends gentle reminders to participants who are holding the chain baton.
  */
 export async function runScheduled(env: Env): Promise<void> {
   const now = nowSec();
@@ -35,7 +40,120 @@ export async function runScheduled(env: Env): Promise<void> {
     .bind(dayKey, completedRow?.c ?? 0, activeRow?.c ?? 0, contribRow?.c ?? 0, now)
     .run();
 
+  const perDayLimit = parseInt(env.REMINDER_PER_DAY || '1', 10) || 1;
+
+  // 3. Recurring khatms (does not depend on Eitaa messaging)
+  let recurringCreated = 0;
+  const dueRecurring = await env.DB.prepare(
+    `SELECT r.id, r.user_id, r.template_id, r.title, r.niyat, r.description, r.unit,
+            r.target_count, r.parts_count, r.is_public, r.frequency, u.allows_write
+     FROM recurring_khatms r
+     JOIN users u ON u.id = r.user_id
+     WHERE r.enabled = 1 AND r.next_run_at <= ?
+     ORDER BY r.next_run_at ASC
+     LIMIT 10`
+  )
+    .bind(now)
+    .all<{
+      id: string;
+      user_id: number;
+      template_id: string;
+      title: string;
+      niyat: string;
+      description: string;
+      unit: string;
+      target_count: number | null;
+      parts_count: number | null;
+      is_public: number;
+      frequency: RecurrenceFrequency;
+      allows_write: number;
+    }>();
+
+  for (const item of dueRecurring.results) {
+    const result = await createKhatmFromTemplate(
+      env.DB,
+      item.user_id,
+      {
+        template_id: item.template_id,
+        title: item.title,
+        niyat: item.niyat,
+        description: item.description,
+        unit: item.unit || undefined,
+        target_count: item.target_count ?? undefined,
+        parts_count: item.parts_count ?? undefined,
+        is_public: item.is_public === 1
+      },
+      env.APP_URL
+    );
+    const nextRun = nextRecurringRun(item.frequency, now);
+    if (!result.ok) {
+      // Missing/invalid template: disable to avoid a retry loop every 30 minutes
+      await env.DB.prepare('UPDATE recurring_khatms SET enabled = 0, next_run_at = ? WHERE id = ?')
+        .bind(nextRun, item.id)
+        .run();
+      continue;
+    }
+    await env.DB.prepare('UPDATE recurring_khatms SET next_run_at = ?, last_run_at = ?, last_khatm_id = ? WHERE id = ?')
+      .bind(nextRun, now, result.khatm.id, item.id)
+      .run();
+    recurringCreated++;
+
+    if (env.EITAA_TOKEN && item.allows_write === 1) {
+      const link = buildShareUrl(env.APP_URL, result.khatm.id);
+      const text =
+        `📅 **ختم تکرارشوندهٔ «${item.title}» ساخته شد**\n` +
+        `[مشاهده و شرکت در ختم](${link})`;
+      await sendEitaaMessage(env, item.user_id, text);
+    }
+  }
+
+  // 4. Memorial anniversaries (Jalali date in Iran time)
+  let memorialsCreated = 0;
+  const todayJ = tehranJalaliParts(now);
+  const memorialsDue = await env.DB.prepare(
+    `SELECT m.id, m.user_id, m.name, m.relation, u.allows_write
+     FROM memorials m
+     JOIN users u ON u.id = m.user_id
+     WHERE m.notify_enabled = 1
+       AND m.anniv_jm = ? AND m.anniv_jd = ?
+       AND (m.last_notified_jy IS NULL OR m.last_notified_jy != ?)
+     ORDER BY m.created_at ASC
+     LIMIT 10`
+  )
+    .bind(todayJ.jm, todayJ.jd, todayJ.jy)
+    .all<{ id: string; user_id: number; name: string; relation: string; allows_write: number }>();
+
+  for (const item of memorialsDue.results) {
+    const result = await createKhatmFromTemplate(
+      env.DB,
+      item.user_id,
+      {
+        template_id: 'tpl_quran30',
+        title: `یادبود ${item.name}`.slice(0, 80),
+        niyat: `شادی روح ${item.name}${item.relation ? ` (${item.relation})` : ''}`.slice(0, 120),
+        description: 'ختم قرآن یادبود؛ به نیابت از عزیز از دست رفته.',
+        is_public: false
+      },
+      env.APP_URL
+    );
+    await env.DB.prepare('UPDATE memorials SET last_notified_jy = ? WHERE id = ?')
+      .bind(todayJ.jy, item.id)
+      .run();
+    if (result.ok) {
+      memorialsCreated++;
+      if (env.EITAA_TOKEN && item.allows_write === 1) {
+        const link = buildShareUrl(env.APP_URL, result.khatm.id);
+        const text =
+          `🕯️ **سالگرد «${item.name}» است**\n` +
+          `به همین مناسبت یک ختم یادبود آماده شد:\n` +
+          `[مشاهدهٔ ختم یادبود](${link})`;
+        await sendEitaaMessage(env, item.user_id, text);
+      }
+    }
+  }
+
   if (!env.EITAA_TOKEN) {
+    console.log(JSON.stringify({ event: 'cron_completed', noToken: true, recurringCreated, memorialsCreated }));
     return;
   }
 
@@ -60,7 +178,6 @@ export async function runScheduled(env: Env): Promise<void> {
     .bind(oneDayAgo, nearDeadlineCutoff, now, staleCutoff)
     .all<{ user_id: number; khatm_id: string; title: string; deadline: number | null }>();
 
-  const perDayLimit = parseInt(env.REMINDER_PER_DAY || '1', 10) || 1;
   let sentCount = 0;
 
   for (const item of candidates.results) {
@@ -88,5 +205,56 @@ export async function runScheduled(env: Env): Promise<void> {
     }
   }
 
-  console.log(JSON.stringify({ event: 'cron_completed', sentCount, candidates: candidates.results.length }));
+  // 5. Gentle chain reminders for active claims in chain khatms
+  let chainSent = 0;
+  const chainCandidates = await env.DB.prepare(
+    `SELECT c.id AS claim_id, c.user_id, c.khatm_id, k.title
+     FROM claims c
+     JOIN khatms k ON k.id = c.khatm_id
+     JOIN users u ON u.id = c.user_id
+     WHERE c.state = 'active'
+       AND c.created_at < ?
+       AND u.allows_write = 1
+       AND k.status = 'open'
+       AND EXISTS (SELECT 1 FROM activity a WHERE a.khatm_id = k.id AND a.kind = 'chain_passed')
+     ORDER BY c.created_at ASC
+     LIMIT 15`
+  )
+    .bind(now - DAY_SEC)
+    .all<{ claim_id: string; user_id: number; khatm_id: string; title: string }>();
+
+  for (const item of chainCandidates.results) {
+    const seenKey = `chain_rem:${item.user_id}:${item.khatm_id}:${dayKey}`;
+    if (await env.KV.get(seenKey)) continue;
+
+    const quotaKey = `rem_quota:${item.user_id}:${dayKey}`;
+    const usedRaw = await env.KV.get(quotaKey);
+    const used = usedRaw ? parseInt(usedRaw, 10) : 0;
+    if (used >= perDayLimit) continue;
+
+    const link = buildShareUrl(env.APP_URL, item.khatm_id);
+    const text =
+      `🔗 زنجیرهٔ ختم «${item.title}» منتظر شماست\n` +
+      `[ادامهٔ سهم و زنجیره](${link})`;
+
+    const ok = await sendEitaaMessage(env, item.user_id, text);
+    if (ok) {
+      await Promise.all([
+        env.KV.put(seenKey, '1', { expirationTtl: DAY_SEC * 2 }),
+        env.KV.put(quotaKey, String(used + 1), { expirationTtl: DAY_SEC + 3600 })
+      ]);
+      chainSent++;
+    }
+  }
+
+  console.log(
+    JSON.stringify({
+      event: 'cron_completed',
+      sentCount,
+      candidates: candidates.results.length,
+      recurringCreated,
+      memorialsCreated,
+      chainSent
+    })
+  );
 }
