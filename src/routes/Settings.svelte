@@ -10,7 +10,7 @@
 
   function resetDemo() {
     demoDb.reset();
-    store.toast('داده‌های نمونه بازنشانی شدند', 'ok');
+    store.toast('داده‌های محلی پاک شدند', 'ok');
     store.goTab('home');
   }
 
@@ -83,7 +83,7 @@
       </div>
       <div class="flex gap-2">
         <button type="button" class="ghost-btn flex-1 text-xs" onclick={resetDemo}>
-          بازنشانی داده‌های نمونه
+          پاک کردن داده‌های محلی
         </button>
         <a href="/?proto=1" class="ghost-btn flex-1 text-xs no-underline">
           مقایسه طرح‌ها

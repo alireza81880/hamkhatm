@@ -10,7 +10,7 @@ import type {
   ApiError
 } from './api';
 
-const STORAGE_KEY = 'hamkhatm_local_state_v1';
+const STORAGE_KEY = 'hamkhatm_local_state_v2';
 const FA_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
 const toFa = (n: number) => String(n).replace(/\d/g, (d) => FA_DIGITS[Number(d)]);
 const nowSec = () => Math.floor(Date.now() / 1000);
@@ -26,11 +26,11 @@ function randId(prefix: string, len = 10): string {
 
 export const DEMO_USER: User = {
   id: 10001,
-  first_name: 'علیرضا',
+  first_name: 'دوست گرامی',
   last_name: '',
-  username: 'hamkhatm_demo',
+  username: '',
   photo_url: '',
-  allows_write: true
+  allows_write: false
 };
 
 export const DEMO_TEMPLATES: Template[] = [
@@ -123,180 +123,7 @@ interface LocalState {
 }
 
 function seedState(): LocalState {
-  const now = nowSec();
-  const quranId = 'k_quran00001';
-  const salawatId = 'k_salawat002';
-  const ziyaratId = 'k_ziyarat003';
-
-  const names = ['مریم', 'حسین', 'فاطمه', 'مهدی', 'زهرا', 'سجاد', 'نرگس', 'امیر'];
-  const parts: Part[] = Array.from({ length: 30 }, (_, i) => {
-    const idx = i + 1;
-    let status: 'free' | 'claimed' | 'done' = 'free';
-    let claimer_name: string | null = null;
-    let claimer_id: number | null = null;
-    let claim_id: string | null = null;
-
-    if (idx <= 9) {
-      status = 'done';
-      claimer_name = names[i % names.length];
-      claimer_id = 2000 + i;
-      claim_id = `c_seed_d_${idx}`;
-    } else if (idx === 10) {
-      status = 'claimed';
-      claimer_name = DEMO_USER.first_name;
-      claimer_id = DEMO_USER.id;
-      claim_id = 'c_seed_me_10';
-    } else if (idx <= 14) {
-      status = 'claimed';
-      claimer_name = names[i % names.length];
-      claimer_id = 2000 + i;
-      claim_id = `c_seed_c_${idx}`;
-    }
-
-    return {
-      id: idx,
-      idx,
-      label: `جزء ${toFa(idx)}`,
-      status,
-      claimer_name,
-      claimer_id,
-      claim_id
-    };
-  });
-
-  const khatms: StoredKhatm[] = [
-    {
-      id: quranId,
-      owner_id: DEMO_USER.id,
-      owner_name: DEMO_USER.first_name,
-      type: 'quran30',
-      title: 'ختم قرآن شب جمعه',
-      niyat: 'شادی روح اموات و عاقبت‌به‌خیری جمع',
-      description: 'هر کدام از دوستان یک جزء بردارید و پس از قرائت روی دکمهٔ «انجام شد» بزنید.',
-      target_count: 30,
-      unit: 'جزء',
-      deadline: now + 3 * 86400,
-      status: 'open',
-      is_public: true,
-      created_at: now - 2 * 86400,
-      completed_at: null,
-      parts,
-      reminders: true
-    },
-    {
-      id: salawatId,
-      owner_id: DEMO_USER.id,
-      owner_name: DEMO_USER.first_name,
-      type: 'count',
-      title: 'ختم ۱۴ هزار صلوات',
-      niyat: 'تعجیل در فرج امام زمان (عج)',
-      description: 'هر تعدادی که در توان شماست تعهد کنید تا با هم به عدد ۱۴٬۰۰۰ برسیم.',
-      target_count: 14000,
-      unit: 'صلوات',
-      deadline: now + 6 * 86400,
-      status: 'open',
-      is_public: true,
-      created_at: now - 86400,
-      completed_at: null,
-      parts: [],
-      reminders: false
-    },
-    {
-      id: ziyaratId,
-      owner_id: 2001,
-      owner_name: 'مریم',
-      type: 'count',
-      title: 'چلهٔ زیارت عاشورا',
-      niyat: 'شفای بیماران',
-      description: 'با همدلی و دعا کنار هم این چله را کامل کردیم. قبول باشد.',
-      target_count: 40,
-      unit: 'مرتبه',
-      deadline: null,
-      status: 'completed',
-      created_at: now - 12 * 86400,
-      completed_at: now - 2 * 86400,
-      parts: [],
-      reminders: false
-    }
-  ];
-
-  const claims: StoredClaim[] = [
-    ...parts
-      .filter((p) => p.claim_id)
-      .map((p) => ({
-        id: p.claim_id!,
-        khatm_id: quranId,
-        user_id: p.claimer_id!,
-        user_name: p.claimer_name!,
-        part_id: p.id,
-        pledged: 1,
-        done: p.status === 'done' ? 1 : 0,
-        state: (p.status === 'done' ? 'done' : 'active') as 'done' | 'active',
-        created_at: now - 3600 * (30 - p.idx),
-        done_at: p.status === 'done' ? now - 3600 * 2 : null
-      })),
-    {
-      id: 'c_sal_1',
-      khatm_id: salawatId,
-      user_id: 2002,
-      user_name: 'حسین',
-      part_id: null,
-      pledged: 3000,
-      done: 3000,
-      state: 'done',
-      created_at: now - 18000,
-      done_at: now - 7200
-    },
-    {
-      id: 'c_sal_2',
-      khatm_id: salawatId,
-      user_id: 2003,
-      user_name: 'فاطمه',
-      part_id: null,
-      pledged: 2400,
-      done: 2400,
-      state: 'done',
-      created_at: now - 14000,
-      done_at: now - 5400
-    },
-    {
-      id: 'c_sal_me',
-      khatm_id: salawatId,
-      user_id: DEMO_USER.id,
-      user_name: DEMO_USER.first_name,
-      part_id: null,
-      pledged: 500,
-      done: 0,
-      state: 'active',
-      created_at: now - 3600,
-      done_at: null
-    },
-    {
-      id: 'c_ziy_done',
-      khatm_id: ziyaratId,
-      user_id: DEMO_USER.id,
-      user_name: DEMO_USER.first_name,
-      part_id: null,
-      pledged: 40,
-      done: 40,
-      state: 'done',
-      created_at: now - 10 * 86400,
-      done_at: now - 2 * 86400
-    }
-  ];
-
-  const activity: StoredActivity[] = [
-    { khatm_id: quranId, user_name: 'نرگس', kind: 'claim_done', meta: { label: 'جزء ۹' }, created_at: now - 1200 },
-    { khatm_id: quranId, user_name: 'علیرضا', kind: 'claim_created', meta: { label: 'جزء ۱۰' }, created_at: now - 2400 },
-    { khatm_id: quranId, user_name: 'سجاد', kind: 'claim_done', meta: { label: 'جزء ۸' }, created_at: now - 4800 },
-    { khatm_id: quranId, user_name: 'مریم', kind: 'claim_created', meta: { label: 'جزء ۱۱' }, created_at: now - 7200 },
-    { khatm_id: quranId, user_name: 'علیرضا', kind: 'khatm_created', meta: { title: 'ختم قرآن شب جمعه' }, created_at: now - 2 * 86400 },
-    { khatm_id: salawatId, user_name: 'فاطمه', kind: 'claim_done', meta: { done: 2400 }, created_at: now - 5400 },
-    { khatm_id: salawatId, user_name: 'حسین', kind: 'claim_done', meta: { done: 3000 }, created_at: now - 7200 },
-    { khatm_id: salawatId, user_name: 'علیرضا', kind: 'claim_created', meta: { pledged: 500, unit: 'صلوات' }, created_at: now - 3600 }
-  ];
-
-  return { khatms, claims, activity };
+  return { khatms: [], claims: [], activity: [] };
 }
 
 function loadState(): LocalState {
