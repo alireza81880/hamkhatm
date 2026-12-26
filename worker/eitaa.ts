@@ -7,7 +7,12 @@ const BREAKER_TTL_SEC = 600; // 10 min cooldown
 
 export function buildShareUrl(appUrl: string, khatmId: string): string {
   const base = appUrl.replace(/\/+$/, '');
-  return `${base}?startapp=${encodeURIComponent(khatmId)}`;
+  const startapp = encodeURIComponent(khatmId);
+  const id = encodeURIComponent(khatmId);
+  // Both parameters are intentional:
+  // - startapp is Eitaa's deep-link contract inside the Mini App.
+  // - k is a browser fallback for direct Worker links and preview/debug flows.
+  return `${base}?startapp=${startapp}&k=${id}`;
 }
 
 /**
@@ -73,9 +78,9 @@ export async function sendWelcomeIfNeeded(env: Env, userId: number, firstName: s
   const link = env.APP_URL;
   const text =
     `سلام ${firstName} 🌿\n` +
-    `به **هم‌ختم** خوش آمدی.\n\n` +
+    `به **هم‌نوا** خوش آمدی.\n\n` +
     `اینجا می‌تونی برای خانواده، هیئت یا گروه، ختم قرآن و ذکر گروهی بسازی، لینک رو در گروه بذاری و سهم‌ها رو زنده دنبال کنی.\n\n` +
-    `[باز کردن هم‌ختم](${link})`;
+    `[باز کردن هم‌نوا](${link})`;
 
   const sent = await sendEitaaMessage(env, userId, text);
   if (sent) {

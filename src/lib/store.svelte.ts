@@ -27,7 +27,8 @@ class AppStore {
   user = $state<User | null>(null);
   /** Where the signed-in profile came from: Eitaa initData, or the local fallback. */
   profileSource = $state<'eitaa' | 'fallback'>('fallback');
-  authState = $state<'loading' | 'ready'>('loading');
+  authState = $state<'loading' | 'ready' | 'error'>('loading');
+  authError = $state('');
   templates = $state<Template[]>([]);
   routeStack = $state<Route[]>([{ name: 'home' }]);
   toasts = $state<ToastItem[]>([]);
@@ -123,7 +124,7 @@ class AppStore {
   syncBackButton() {
     const bb = getWebApp()?.BackButton;
     if (!bb) return;
-    if (this.route.name !== 'home' && (this.routeStack.length > 1 || !['explore', 'templates', 'me'].includes(this.route.name))) {
+    if (this.route.name !== 'home') {
       bb.show();
     } else {
       bb.hide();

@@ -1,5 +1,7 @@
 export interface EitaaWebApp {
   initData: string;
+  version?: string;
+  platform?: string;
   initDataUnsafe?: {
     start_param?: string;
     user?: {
@@ -57,6 +59,14 @@ declare global {
 
 export function getWebApp(): EitaaWebApp | null {
   return window.Eitaa?.WebApp ?? window.Telegram?.WebApp ?? null;
+}
+
+/** Distinguishes the standalone browser from an embedded Eitaa/Telegram WebView. */
+export function isMessagingWebView(): boolean {
+  const wa = getWebApp();
+  if (!wa) return false;
+  if (wa.initData?.trim()) return true;
+  return Boolean(wa.version && wa.version !== '0.0' && wa.platform && wa.platform !== 'unknown');
 }
 
 export interface EitaaProfile {
@@ -155,20 +165,48 @@ export function requestWriteAccess(): Promise<boolean> {
   });
 }
 
-export async function shareTextOrUrl(title: string, text: string, url?: string): Promise<'shared' | 'copied' | 'failed'> {
-  try {
-    if (navigator.share) {
-      await navigator.share({ title, text, url });
+export async function shareTextOrUrl(
+  title: string,
+  text: string,
+  url?: string
+): Promise<'shared' | 'copied' | 'failed' | 'cancelled'> {
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title, text, ...(url ? { url } : {}) });
       return 'shared';
+    } catch (error) {
+      // A user cancellation is not a failed share and should not unexpectedly copy instead.
+      if (error instanceof DOMException && error.name === 'AbortError') return 'cancelled';
     }
-  } catch {
-    // User cancelled or unsupported; fallback to clipboard
   }
+
   const combined = url ? `${text}\n${url}` : text;
   try {
-    await navigator.clipboard.writeText(combined);
-    return 'copied';
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(combined);
+      return 'copied';
+    }
   } catch {
-    return 'failed';
+    // Clipboard API can be denied inside an embedded WebView; try the selection fallback below.
   }
+
+  // execCommand is deprecated but remains the only available clipboard path in some Eitaa WebViews.
+  const textarea = document.createElement('textarea');
+  textarea.value = combined;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.insetInlineStart = '-9999px';
+  textarea.style.top = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  textarea.setSelectionRange(0, textarea.value.length);
+  let copied = false;
+  try {
+    copied = document.execCommand('copy');
+  } catch {
+    copied = false;
+  } finally {
+    textarea.remove();
+  }
+  return copied ? 'copied' : 'failed';
 }

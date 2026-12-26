@@ -389,7 +389,7 @@ api.get('/me/recap', async (c) => {
 api.get('/me/khatms', async (c) => {
   const user = c.get('user');
   const { results } = await c.env.DB.prepare(
-    `SELECT id, type, title, niyat, description, status, owner_id, target_count, unit, deadline, created_at, completed_at
+    `SELECT id, type, title, niyat, description, status, owner_id, target_count, unit, deadline, is_public, created_at, completed_at
      FROM khatms
      WHERE owner_id = ?
      ORDER BY created_at DESC
@@ -407,6 +407,7 @@ api.get('/me/khatms', async (c) => {
       target_count: number | null;
       unit: string;
       deadline: number | null;
+      is_public: number;
       created_at: number;
       completed_at: number | null;
     }>();
@@ -416,6 +417,7 @@ api.get('/me/khatms', async (c) => {
       const summary = await computeKhatmSummary(c.env.DB, k.id, k.type, k.target_count);
       return {
         ...k,
+        is_public: k.is_public === 1,
         progress: summary.progress,
         done_count: summary.done_count,
         participants: summary.participants,

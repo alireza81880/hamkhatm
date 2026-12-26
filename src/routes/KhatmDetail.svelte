@@ -107,6 +107,7 @@
     if (!detail) return;
     const text = `دعوت به هم‌نوا\n«${detail.title}»${detail.niyat ? `\nنیت: ${detail.niyat}` : ''}\nسهم خود را از لینک زیر بردارید:`;
     const res = await shareTextOrUrl(detail.title, text, detail.share_url);
+    if (res === 'cancelled') return;
     if (res === 'copied') {
       hapticNotify('success');
       store.toast('لینک دعوت کپی شد', 'ok');
@@ -122,10 +123,12 @@
     const param = `chain_${detail.id}${nextIdx ? `_${nextIdx}` : ''}`;
     try {
       const u = new URL(detail.share_url, window.location.origin);
-      u.search = `?startapp=${encodeURIComponent(param)}`;
+      u.search = `?startapp=${encodeURIComponent(param)}&k=${encodeURIComponent(detail.id)}`;
       return u.toString();
     } catch {
-      return `${window.location.origin}/?startapp=${encodeURIComponent(param)}`;
+      const base = new URL(detail.share_url, window.location.origin);
+      base.search = `?startapp=${encodeURIComponent(param)}&k=${encodeURIComponent(detail.id)}`;
+      return base.toString();
     }
   }
 
@@ -136,6 +139,7 @@
     const who = nextName?.trim();
     const text = `🔗 زنجیرهٔ ختم «${detail.title}»${who ? ` — نوبت ${who}` : ''}\n${nextIdx ? `بخش پیشنهادی: ${firstFreePart?.label}` : 'سهم بعدی'}\nادامهٔ زنجیره را از این لینک بگیرید:`;
     const res = await shareTextOrUrl(detail.title, text, link);
+    if (res === 'cancelled') return;
     if (res === 'copied') {
       hapticNotify('success');
       store.toast('لینک زنجیره کپی شد', 'ok');
@@ -152,7 +156,14 @@
     try {
       await api.patchKhatm(detail.id, { is_public: next });
       detail = { ...detail, is_public: next };
-      store.toast(next ? 'ختم در اکسپلور عمومی نمایش داده می‌شود' : 'ختم به حالت خصوصی تغییر کرد', 'ok');
+      store.toast(
+        store.profileSource === 'fallback'
+          ? 'وضعیت ختم در پیش‌نمایش همین دستگاه تغییر کرد.'
+          : next
+            ? 'ختم در اکسپلور عمومی نمایش داده می‌شود'
+            : 'ختم به حالت خصوصی تغییر کرد',
+        'ok'
+      );
     } catch (err) {
       store.toast(errorText(err, 'وضعیت انتشار تغییر نکرد. دوباره تلاش کنید.'), 'err');
     }

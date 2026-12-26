@@ -25,12 +25,16 @@
   let isPublic = $state(true);
   let submitting = $state(false);
   let errorMsg = $state('');
+  let titleInitialized = false;
 
   const niyatPresets = ['شادی روح اموات', 'شفای بیماران', 'تعجیل در فرج امام زمان (عج)', 'رفع حاجت'];
 
   $effect(() => {
     if (tpl) {
-      if (!title) title = tpl.title;
+      if (!titleInitialized) {
+        titleInitialized = true;
+        if (!initialTitle) title = tpl.title;
+      }
       if (tpl.type === 'quran30') {
         unit = 'جزء';
       } else if (!unit) {
@@ -66,7 +70,14 @@
         is_public: isPublic
       });
       hapticNotify('success');
-      store.toast(isPublic ? 'ختم ساخته شد و در اکسپلور منتشر شد' : 'ختم خصوصی ساخته شد', 'ok');
+      store.toast(
+        store.profileSource === 'fallback'
+          ? 'ختم در پیش‌نمایش همین دستگاه ساخته شد.'
+          : isPublic
+            ? 'ختم ساخته شد و در اکسپلور منتشر شد'
+            : 'ختم خصوصی ساخته شد',
+        'ok'
+      );
       store.navigate({ name: 'khatm', id: created.id }, true);
     } catch (err) {
       hapticNotify('error');
@@ -181,7 +192,11 @@
           <div>
             <div class="text-xs font-bold">انتشار در اکسپلور عمومی</div>
             <div class="text-[11px]" style="color: var(--mut);">
-              {isPublic ? 'همه می‌توانند این ختم را ببینند و در تکمیل آن کمک کنند' : 'فقط با لینک دعوت قابل دسترسی است'}
+              {#if store.profileSource === 'fallback'}
+                {isPublic ? 'در پیش‌نمایش، فقط روی همین دستگاه دیده می‌شود' : 'فقط با لینک همین پیش‌نمایش باز می‌شود'}
+              {:else}
+                {isPublic ? 'همه می‌توانند این ختم را ببینند و در تکمیل آن کمک کنند' : 'فقط با لینک دعوت قابل دسترسی است'}
+              {/if}
             </div>
           </div>
         </div>

@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { api, setApiToken, enableDemoMode } from './lib/api';
   import { DEMO_USER, DEMO_TEMPLATES } from './lib/demo-db';
-  import { initWebApp, getWebApp, getEitaaProfile, mergeProfile } from './lib/eitaa';
+  import { initWebApp, getWebApp, getEitaaProfile, isMessagingWebView, mergeProfile } from './lib/eitaa';
   import { store } from './lib/store.svelte';
   import BottomNav from './components/BottomNav.svelte';
   import ToastHost from './components/ToastHost.svelte';
@@ -40,8 +40,14 @@
     wa?.BackButton?.onClick(onBack);
 
     const startLocalMode = () => {
-      enableDemoMode();
       const sdkProfile = getEitaaProfile();
+      store.authError = '';
+      if (isMessagingWebView()) {
+        store.authError = 'ورود از ایتا تأیید نشد. اتصال را بررسی کنید و برنامه را دوباره از ایتا باز کنید.';
+        store.authState = 'error';
+        return;
+      }
+      enableDemoMode();
       if (sdkProfile) {
         store.user = { ...DEMO_USER, ...sdkProfile };
         store.profileSource = 'eitaa';
@@ -73,6 +79,7 @@
         const sdkProfile = getEitaaProfile();
         const sess = await api.authEitaa(initData);
         setApiToken(sess.token);
+        store.authError = '';
         store.user = mergeProfile(sess.user, sdkProfile);
         store.profileSource = 'eitaa';
         store.authState = 'ready';
@@ -93,7 +100,10 @@
           store.openStartParam(sess.start_param);
         }
       } catch {
-        startLocalMode();
+        // Never silently switch an Eitaa session to local demo data: that makes a new public khatm
+        // appear successful to its owner while it never reaches the shared D1 database.
+        store.authError = 'ورود از ایتا کامل نشد. اتصال را بررسی کنید و برنامه را دوباره باز کنید.';
+        store.authState = 'error';
       }
     })();
 
@@ -125,7 +135,22 @@
         <div class="text-sm font-bold">در حال آماده‌سازی هم‌نوا…</div>
         <div class="skeleton h-3 w-40"></div>
       </div>
+    {:else if store.authState === 'error'}
+      <section class="card-surface mt-16 p-6 text-center space-y-3" role="alert">
+        <BrandMark size={52} class="mx-auto" />
+        <h1 class="page-title">ورود از ایتا انجام نشد</h1>
+        <p class="text-sm m-0" style="color: var(--mut);">{store.authError}</p>
+        <button type="button" class="ember-btn w-full" onclick={() => window.location.reload()}>
+          تلاش دوباره
+        </button>
+      </section>
     {:else}
+      {#if store.profileSource === 'fallback'}
+        <aside class="demo-mode-banner" role="status">
+          پیش‌نمایش محلی است؛ اطلاعات فقط روی همین دستگاه ذخیره می‌شوند و با دیگران همگام نیستند.
+          برای ساخت ختم مشترک، برنامه را از ایتا باز کنید.
+        </aside>
+      {/if}
       {#if store.route.name === 'home'}
         <Home />
       {:else if store.route.name === 'explore'}

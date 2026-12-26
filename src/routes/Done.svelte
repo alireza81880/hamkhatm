@@ -57,6 +57,8 @@
       shareUrl;
     const res = await shareTextOrUrl(title, text, shareUrl);
     if (res === 'copied') store.toast('متن جشن کپی شد؛ در گروه بفرستید', 'ok');
+    else if (res === 'failed') store.toast('اشتراک‌گذاری ممکن نشد. دوباره تلاش کنید.', 'err');
+    else if (res === 'shared') store.toast('نتیجه در گروه به اشتراک گذاشته شد', 'ok');
   }
 </script>
 

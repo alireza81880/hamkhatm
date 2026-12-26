@@ -34,6 +34,6 @@
   "vars": {
     "MAX_AUTH_AGE": "3600",
     "REMINDER_PER_DAY": "1",
-    "APP_URL": "https://eitaa.com/hamkhatm_app/app"
+    "APP_URL": "https://hamkhatm.alireza818800.workers.dev"
   }
 }

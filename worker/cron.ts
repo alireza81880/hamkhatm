@@ -189,7 +189,7 @@ export async function runScheduled(env: Env): Promise<void> {
 
     const link = buildShareUrl(env.APP_URL, item.khatm_id);
     const text =
-      `⏳ یادآوری هم‌ختم\n` +
+      `⏳ یادآوری هم‌نوا\n` +
       `ختم «${item.title}» منتظر تکمیل است و سهم شما هنوز باز مانده.\n` +
       `[ادامه و ثبت انجام](${link})`;
 

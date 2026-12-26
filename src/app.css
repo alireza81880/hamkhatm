@@ -619,6 +619,17 @@ button:disabled {
   padding-bottom: calc(var(--safe-bottom) + 112px);
 }
 
+.demo-mode-banner {
+  margin-top: 8px;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--warn) 34%, var(--line));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--warn) 9%, var(--card));
+  color: var(--txt);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
 .page-title {
   margin: 0;
   font-size: var(--type-title);
